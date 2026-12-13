@@ -1,0 +1,2394 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Energie-App</title>
+<!-- Schutz: nur Dateien dieser App laden, keine fremden Server (Lastenheft 2); nicht in Suchmaschinen aufnehmen -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex, nofollow">
+<!-- Phase 5: als App auf dem Home-Bildschirm (alle Pfade relativ) -->
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<meta name="theme-color" content="#1f6feb">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Energie">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="format-detection" content="telephone=no">
+<style>
+  :root {
+    --bg: #f4f5f7;
+    --card: #ffffff;
+    --text: #1d2330;
+    --muted: #667085;
+    --line: #e3e6eb;
+    --accent: #1f6feb;
+    --accent-soft: #e8f0fe;
+    --accent-text: #ffffff;
+    --danger: #c62828;
+    --ok: #2e7d32;
+    --warn-bg: #fff4e0;
+    --warn-line: #f0b44c;
+    --radius: 16px;
+    --nav-h: 64px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    font-size: 17px;
+    line-height: 1.4;
+    background: var(--bg);
+    color: var(--text);
+    -webkit-text-size-adjust: 100%;
+  }
+  header.top {
+    position: sticky; top: 0; z-index: 10;
+    background: var(--card);
+    border-bottom: 1px solid var(--line);
+    padding: calc(env(safe-area-inset-top) + 12px) 16px 12px;
+  }
+  header.top h1 { margin: 0; font-size: 20px; letter-spacing: -.01em; }
+  header.top { display: flex; align-items: center; gap: 10px;
+    background: rgba(255,255,255,.88); -webkit-backdrop-filter: saturate(180%) blur(14px); backdrop-filter: saturate(180%) blur(14px); }
+  header.top .appicon { width: 28px; height: 28px; border-radius: 7px; }
+  main {
+    max-width: 640px;
+    margin: 0 auto;
+    padding: 16px 16px calc(var(--nav-h) + env(safe-area-inset-bottom) + 24px);
+  }
+  section.page { display: none; }
+  section.page.active { display: block; }
+  h2 { font-size: 22px; margin: 4px 0 14px; }
+  h3 { font-size: 18px; margin: 0 0 10px; }
+  .card {
+    background: var(--card);
+    border: 1px solid rgba(16,24,40,.04);
+    box-shadow: 0 1px 2px rgba(16,24,40,.05), 0 2px 8px rgba(16,24,40,.04);
+    border-radius: var(--radius);
+    padding: 16px;
+    margin-bottom: 14px;
+  }
+  .muted { color: var(--muted); }
+  .small { font-size: 14px; }
+  .notice {
+    background: var(--warn-bg);
+    border: 1px solid var(--warn-line);
+    border-radius: var(--radius);
+    padding: 12px 14px;
+    margin-bottom: 14px;
+  }
+  .error { color: var(--danger); }
+  .okc { color: var(--ok); }
+  button, .btn {
+    display: block;
+    width: 100%;
+    min-height: 48px;
+    padding: 12px 16px;
+    margin: 8px 0;
+    font: inherit;
+    font-weight: 600;
+    border-radius: 12px;
+    border: 1px solid var(--line);
+    background: var(--card);
+    color: var(--text);
+    cursor: pointer;
+    text-align: center;
+  }
+  button.primary { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+  button.danger { color: var(--danger); border-color: var(--danger); }
+  button:disabled { opacity: .5; cursor: default; }
+  button.link {
+    display: inline-block; width: auto; min-height: 44px; margin: 0; padding: 8px 4px;
+    border: none; background: none; color: var(--accent); font-weight: 600;
+  }
+  button.inline { display: inline-block; width: auto; min-height: 40px; padding: 8px 14px; margin: 0; }
+  .fld { display: block; margin: 10px 0 0; }
+  .fld > span { display: block; font-size: 14px; color: var(--muted); margin-bottom: 4px; }
+  input[type=text], input[type=date], input:not([type]), select, textarea {
+    width: 100%;
+    min-height: 48px;
+    padding: 10px 12px;
+    font: inherit;
+    border: 1px solid #c9ced6;
+    border-radius: 10px;
+    background: #fff;
+    color: var(--text);
+  }
+  input.big { font-size: 22px; font-variant-numeric: tabular-nums; }
+  input.invalid { border-color: var(--danger); box-shadow: 0 0 0 1px var(--danger); }
+  label.chk { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; }
+  label.chk input { width: 22px; height: 22px; }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  dl.facts { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; margin: 0; }
+  dl.facts dt { color: var(--muted); }
+  dl.facts dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+  ul.errors { margin: 8px 0 0; padding-left: 20px; }
+  ul.errors li { margin-bottom: 4px; }
+  .badge {
+    display: inline-block; font-size: 12px; font-weight: 600;
+    padding: 2px 8px; border-radius: 999px;
+    background: var(--accent-soft); color: var(--accent);
+    margin-left: 6px; vertical-align: middle;
+  }
+  .badge.chg { background: #fdecea; color: var(--danger); }
+  .seg { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+  .seg button { flex: 1 1 40%; width: auto; margin: 0; min-height: 44px; font-size: 15px; }
+  .seg button.on { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .meter .mhead { display: flex; justify-content: space-between; align-items: baseline; }
+  .meter .last { margin-top: 4px; }
+  .meter .msg { margin-top: 6px; min-height: 0; }
+  .sticky-save {
+    position: sticky;
+    bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 8px);
+    z-index: 5;
+    box-shadow: 0 4px 14px rgba(31,111,235,.35);
+  }
+  .hist-item { display: flex; justify-content: space-between; gap: 10px; padding: 12px 0; border-top: 1px solid var(--line); }
+  .hist-item:first-child { border-top: none; }
+  .hist-item .val { font-variant-numeric: tabular-nums; font-weight: 600; }
+  .hist-item .sub { font-size: 14px; color: var(--muted); }
+  nav.tabs {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 10;
+    display: flex;
+    background: var(--card);
+    border-top: 1px solid var(--line);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  nav.tabs a {
+    flex: 1;
+    min-height: var(--nav-h);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 2px;
+    font-size: 11px;
+    color: var(--muted);
+    text-decoration: none;
+  }
+  nav.tabs { background: rgba(255,255,255,.92); -webkit-backdrop-filter: saturate(180%) blur(14px); backdrop-filter: saturate(180%) blur(14px); }
+  nav.tabs a { -webkit-tap-highlight-color: transparent; }
+  nav.tabs a svg.ico { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round;
+    padding: 2px 10px; box-sizing: content-box; border-radius: 999px; transition: background .15s; }
+  nav.tabs a.active { color: var(--accent); font-weight: 600; }
+  nav.tabs a.active svg.ico { background: var(--accent-soft); stroke-width: 2; }
+  .kpi { box-shadow: 0 1px 2px rgba(16,24,40,.05); border-color: rgba(16,24,40,.04); }
+  .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 8px; vertical-align: 0; }
+  .card.meter { border-left: 5px solid var(--sp, var(--line)); }
+  button:active:not(:disabled) { transform: scale(.985); }
+  button.primary { box-shadow: 0 1px 2px rgba(31,111,235,.3); }
+  dialog {
+    border: none;
+    border-radius: var(--radius);
+    padding: 20px;
+    width: min(92vw, 480px);
+    max-height: 88vh;
+    overflow: auto;
+    color: var(--text);
+  }
+  dialog::backdrop { background: rgba(0,0,0,.4); }
+  .toast {
+    position: fixed; left: 50%; transform: translateX(-50%);
+    bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 12px);
+    background: #1d2330; color: #fff;
+    padding: 12px 16px; border-radius: 12px;
+    max-width: 90vw; z-index: 1000;
+    font-size: 15px;
+    box-shadow: 0 4px 16px rgba(0,0,0,.25);
+  }
+  table.vals { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  table.vals th { font-size: 13px; color: var(--muted); font-weight: 600; text-align: left; padding: 4px 0; }
+  table.vals td { padding: 7px 0; border-top: 1px solid var(--line); vertical-align: top; }
+  table.vals tr.sum td { background: #f8f9fb; }
+  .num { text-align: right !important; white-space: nowrap; padding-left: 10px; }
+  table.vals td.num, table.vals th.num { padding-left: 14px; }
+  .months { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0 8px; }
+  .dlg-head { display: flex; align-items: center; margin: -8px 0 4px -6px; }
+  .dlg-head button.link { font-size: 16px; }
+  .seg.two button { flex: 1 1 40%; }
+  .pager { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .pager button { min-width: 56px; font-size: 22px; }
+  .pager strong { text-align: center; }
+  .kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
+  .kpi { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px; min-width: 0; }
+  .kpi .k { font-size: 12px; color: var(--muted); }
+  .kpi .v { font-size: 17px; font-weight: 700; font-variant-numeric: tabular-nums; margin-top: 2px; overflow-wrap: anywhere; }
+  .kpi .s { font-size: 12px; color: var(--muted); }
+  @media (max-width: 520px) {
+    .kpis { grid-template-columns: 1fr 1fr; }
+    .kpi:nth-child(3) { grid-column: 1 / -1; }
+  }
+  .up-bad, .down-bad { color: var(--danger); }
+  .up-good, .down-good { color: var(--ok); }
+  svg.chart { width: 100%; height: auto; display: block; }
+  svg.chart text { font-size: 10px; fill: #667085; font-family: inherit; }
+  .legend { display: flex; gap: 16px; font-size: 13px; margin-top: 6px; }
+  .legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+  .seg.three button { flex: 1 1 28%; }
+  .chartwrap { position: relative; }
+  .bubble { position: absolute; top: 2px; transform: translateX(-50%); background: #1d2330; color: #fff; font-size: 13px; line-height: 1.35;
+    padding: 8px 10px; border-radius: 10px; min-width: 170px; max-width: 240px; z-index: 2; pointer-events: none; }
+  .bubble .up-bad, .bubble .down-bad { color: #ff8a80; }
+  .bubble .up-good, .bubble .down-good { color: #8ee6a0; }
+  .bubble .muted { color: #c9ced6; }
+  details > summary { cursor: pointer; font-weight: 600; min-height: 44px; display: flex; align-items: center; color: var(--accent); }
+  table.heat { border-collapse: separate; border-spacing: 3px; width: 100%; table-layout: fixed; }
+  table.heat th { font-size: 11px; color: var(--muted); font-weight: 600; }
+  table.heat tr th:first-child { width: 40px; text-align: left; }
+  table.heat td { height: 24px; border-radius: 4px; cursor: pointer; }
+  table.heat td.inc { outline: 1.5px dotted #667085; outline-offset: -2px; }
+  table.heat td.empty { background: #f1f2f4; cursor: default; }
+  table.heat td.hp { box-shadow: inset 0 -4px 0 #3f6fb0; }
+  .heatshare { margin-top: 8px; padding: 8px 10px; border-left: 4px solid #3f6fb0; background: #eef3fa; border-radius: 6px; font-size: 14px; }
+  table.heat td.rec { outline: 2px solid #1d2330; outline-offset: -2px; text-align: center; font-size: 12px; color: #1d2330; font-weight: 700; }
+  .detail { margin-top: 8px; padding: 10px 12px; background: #f8f9fb; border-radius: 10px; font-size: 14px; }
+  table.vals tr.sel td { background: var(--accent-soft); }
+  #printReport { display: none; }
+  @media print {
+    @page { margin: 14mm; }
+    body { background: #fff; font-size: 10.5pt; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    header.top, main, nav.tabs, .toast, dialog { display: none !important; }
+    #printReport { display: block !important; }
+    .rep-sec { break-inside: avoid; page-break-inside: avoid; border-top: 1px solid #ccc; padding-top: 8px; margin-top: 12px; }
+    .rep-sec h2 { font-size: 13pt; margin: 0 0 6px; }
+    .rep-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: start; }
+    table.vals td, table.vals th { padding: 2px 0; font-size: 9pt; }
+    svg.chart { max-height: 150px; }
+  }
+  .updatebar {
+    position: fixed; left: 12px; right: 12px; z-index: 1001;
+    bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 12px);
+    max-width: 616px; margin: 0 auto;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    background: #1d2330; color: #fff; border-radius: 14px; padding: 10px 10px 10px 16px;
+    box-shadow: 0 6px 20px rgba(0,0,0,.25); font-size: 15px;
+  }
+  .updatebar button { flex: none; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<header class="top"><img src="icon.png" alt="" class="appicon"><h1 id="pageTitle">Energie-App</h1></header>
+
+<main>
+  <!-- Startseite -->
+  <section class="page" id="page-start">
+    <div id="backupReminder" class="notice hidden"></div>
+    <div class="card">
+      <h3>Überblick</h3>
+      <dl class="facts" id="startFacts"></dl>
+      <button class="primary" onclick="location.hash='#ablesen'">Jetzt ablesen</button>
+    </div>
+    <div class="card" id="startMonth"></div>
+    <div class="card" id="startYear"></div>
+    <div class="card" id="startForecast"></div>
+  </section>
+
+  <!-- Ablesen -->
+  <section class="page" id="page-ablesen">
+    <div class="card">
+      <label class="fld" style="margin-top:0"><span>Ablesedatum</span>
+        <input type="date" id="readDate">
+      </label>
+    </div>
+    <div id="readMeters"></div>
+    <button class="primary sticky-save" id="btnSaveReadings">Speichern</button>
+  </section>
+
+  <!-- Verlauf -->
+  <section class="page" id="page-verlauf">
+    <div class="seg" id="histMeters"></div>
+    <div class="card" id="histList"></div>
+    <div class="card" id="importList"></div>
+  </section>
+
+  <!-- Auswertung -->
+  <section class="page" id="page-auswertung">
+    <div class="card">
+      <div class="seg two" id="dashView"></div>
+      <div class="seg three" id="dashPeriod"></div>
+      <div class="seg" id="dashSparten"></div>
+      <div class="pager" id="dashPager">
+        <button type="button" class="inline" id="dashPrev" aria-label="zurück blättern">‹</button>
+        <strong id="dashLabel"></strong>
+        <button type="button" class="inline" id="dashNext" aria-label="vor blättern">›</button>
+      </div>
+    </div>
+    <div class="kpis" id="dashKpis"></div>
+    <div class="card" id="dashChart"></div>
+    <div class="card" id="dashTable"></div>
+    <div class="card" id="dashCycle"></div>
+    <div class="card" id="dashHeat"></div>
+    <div class="card">
+      <h3>Ausgeben</h3>
+      <button class="primary" id="btnPrint">Drucken / als PDF (Jahresbericht <span id="printYear"></span>)</button>
+      <button id="btnCsvMonthly">Monatsauswertung exportieren (CSV)</button>
+      <button id="btnCsvReadings">Alle Ablesungen exportieren (CSV)</button>
+      <p class="small muted">PDF auf dem iPhone: im Druckmenü auf das Teilen-Symbol tippen und „In Dateien sichern“ wählen.
+        Am Rechner als Drucker „Als PDF speichern“ wählen.</p>
+    </div>
+  </section>
+
+  <!-- Einstellungen -->
+  <section class="page" id="page-einstellungen">
+    <div class="card">
+      <h3>Zähler</h3>
+      <div id="meterList"></div>
+    </div>
+
+    <div class="card">
+      <h3>Preise (brutto)</h3>
+      <p class="small muted">Bei einer Preisänderung einen neuen Eintrag mit „gültig ab“ anlegen. Alte Einträge bleiben für die Rückrechnung erhalten.</p>
+      <div class="seg" id="priceSparten"></div>
+      <div id="priceList"></div>
+      <button id="btnAddPrice">Neuen Preis anlegen</button>
+    </div>
+
+    <div class="card">
+      <h3>Abschläge</h3>
+      <div class="seg" id="advSparten"></div>
+      <label class="fld"><span>Fälligkeitstag im Monat</span><select id="advDueDay"></select></label>
+      <div id="advList"></div>
+      <button id="btnAddAdvance">Neuen Abschlag anlegen</button>
+    </div>
+
+    <div class="card">
+      <h3>Abrechnungszeiträume ohne Zählerstände</h3>
+      <p class="small muted">Für Zeiträume, in denen nur der Verbrauch laut Jahresabrechnung bekannt ist. Wo Zählerstände vorliegen, haben diese Vorrang.</p>
+      <div id="billingList"></div>
+      <button id="btnAddBilling">Abrechnungszeitraum erfassen</button>
+      <button id="btnBillingTemplate">CSV-Vorlage herunterladen</button>
+      <button id="btnBillingImport">Abrechnungszeiträume importieren (CSV)</button>
+      <input type="file" id="fileBillingCsv" accept=".csv,text/csv,text/plain" class="hidden">
+    </div>
+
+    <div class="card">
+      <h3>Datensicherung</h3>
+      <dl class="facts" id="backupFacts"></dl>
+      <button class="primary" id="btnExport">Sicherung exportieren (JSON)</button>
+      <button id="btnImport">Sicherung importieren (JSON)</button>
+      <input type="file" id="fileImport" accept=".json,application/json" class="hidden">
+    </div>
+
+    <div class="card">
+      <h3>Historische Zählerstände (CSV)</h3>
+      <p class="small muted">
+        Vorlage herunterladen, in Excel befüllen (eine Zeile je Ablesung) und wieder importieren.
+        Die Zählernamen müssen genau so geschrieben sein wie in der Vorlage.
+      </p>
+      <button id="btnCsvTemplate">CSV-Vorlage herunterladen</button>
+      <button id="btnCsvImport">Zählerstände importieren (CSV)</button>
+      <input type="file" id="fileCsv" accept=".csv,text/csv,text/plain" class="hidden">
+    </div>
+
+    <div class="card">
+      <h3>Automatische Sicherung</h3>
+      <p class="small muted" id="autoBackupInfo"></p>
+      <button id="btnRestoreAuto">Automatische Sicherung wiederherstellen</button>
+    </div>
+
+    <div class="card">
+      <h3>Alle Daten löschen</h3>
+      <p class="small muted">Zum Beispiel, um Testdaten zu entfernen. Der jetzige Stand wird vorher automatisch gesichert.</p>
+      <button class="danger" id="btnClearAll">Alle Daten löschen</button>
+    </div>
+  </section>
+</main>
+
+<div id="printReport"></div>
+
+<nav class="tabs" id="tabs">
+  <a href="#start" data-page="start"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9.5h13V10"/><path d="M10 19.5v-5h4v5"/></svg><span>Start</span></a>   <a href="#ablesen" data-page="ablesen"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 13l4-4"/><path d="M8 5.5 7 3.5M16 5.5l1-2"/></svg><span>Ablesen</span></a>   <a href="#verlauf" data-page="verlauf"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg><span>Verlauf</span></a>   <a href="#auswertung" data-page="auswertung"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16"/><rect x="5.5" y="11" width="3" height="7" rx="1"/><rect x="10.5" y="6" width="3" height="12" rx="1"/><rect x="15.5" y="9" width="3" height="9" rx="1"/></svg><span>Auswertung</span></a>   <a href="#einstellungen" data-page="einstellungen"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg><span>Einstellungen</span></a>
+</nav>
+
+<script src="rechnen.js"></script>
+<script>
+'use strict';
+
+/* =====================================================================
+   Teil 2: Speicherung im Browser (localStorage)
+   ===================================================================== */
+const Store = {
+  KEY: 'energieApp.data',
+  AUTO_KEY: 'energieApp.autoBackup',
+
+  available() {
+    try {
+      localStorage.setItem('energieApp.test', '1');
+      localStorage.removeItem('energieApp.test');
+      return true;
+    } catch (e) { return false; }
+  },
+
+  /** Lädt den Datenbestand. Gibt { data, error } zurück. */
+  load() {
+    const raw = localStorage.getItem(this.KEY);
+    if (raw === null) return { data: EA.createEmptyData(new Date().toISOString()), error: null };
+    try {
+      const data = EA.migrate(JSON.parse(raw));
+      const errs = EA.validateData(data);
+      if (errs.length) return { data: null, error: 'Gespeicherte Daten sind fehlerhaft: ' + errs.slice(0, 3).join(' ') };
+      return { data: data, error: null };
+    } catch (e) {
+      return { data: null, error: 'Gespeicherte Daten konnten nicht gelesen werden: ' + e.message };
+    }
+  },
+
+  /** Speichert den Datenbestand. Wirft einen Fehler, wenn der Speicher voll ist. */
+  save(data) {
+    try {
+      localStorage.setItem(this.KEY, JSON.stringify(data));
+    } catch (e) {
+      throw new Error('Speichern fehlgeschlagen (Speicher voll oder gesperrt).');
+    }
+  },
+
+  loadAutoBackup() {
+    const raw = localStorage.getItem(this.AUTO_KEY);
+    if (!raw) return null;
+    try { return JSON.parse(raw); } catch (e) { return null; }
+  },
+
+  /** Legt die automatische Sicherung an (es wird nur die jeweils letzte aufbewahrt). */
+  saveAutoBackup(data, reason) {
+    const wrapped = EA.wrapBackup(data, new Date().toISOString(), reason);
+    try {
+      localStorage.setItem(this.AUTO_KEY, JSON.stringify(wrapped));
+    } catch (e) {
+      throw new Error('Automatische Sicherung konnte nicht angelegt werden (Speicher voll).');
+    }
+  }
+};
+
+/* =====================================================================
+   Teil 3: Oberfläche
+   ===================================================================== */
+let state = null;   // aktueller Datenbestand
+
+const $ = id => document.getElementById(id);
+
+function esc(s) {
+  return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+function clone(o) { return JSON.parse(JSON.stringify(o)); }
+
+function meterById(id) { return state.meters.find(m => m.id === id); }
+
+/* ---------- Hinweise und Dialoge ---------- */
+
+let toastTimer = null;
+function toast(msg) {
+  let el = document.querySelector('.toast');
+  if (!el) { el = document.createElement('div'); el.className = 'toast'; document.body.appendChild(el); }
+  el.textContent = msg;
+  el.classList.remove('hidden');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.add('hidden'), 3500);
+}
+
+/** Öffnet einen Dialog. buttons: [{ label, value, cls, onClick }]
+ *  onClick(dlg) darf false zurückgeben, dann bleibt der Dialog offen (z. B. bei Eingabefehlern).
+ *  Gibt den Wert des gewählten Knopfs zurück (null bei Abbruch über Escape). */
+/* Offene Dialoge. Jeder Dialog legt einen Eintrag im Browserverlauf an, damit die Zurück-Taste
+   bzw. die Wischgeste den obersten Dialog schließt (ohne zu speichern). */
+const dialogStack = [];
+let ignorePops = 0;
+window.addEventListener('popstate', () => {
+  if (ignorePops > 0) { ignorePops--; return; }
+  const top = dialogStack[dialogStack.length - 1];
+  if (top) top(null, true);
+});
+
+function dialog(html, buttons, onOpen) {
+  return new Promise(resolve => {
+    const dlg = document.createElement('dialog');
+    dlg.innerHTML = '<div class="dlg-body">' + html + '</div><div class="dlg-buttons"></div>';
+    const box = dlg.querySelector('.dlg-buttons');
+    let done = false;
+    const finish = (v, fromHistory) => {
+      if (done) return;
+      done = true;
+      dialogStack.splice(dialogStack.indexOf(finish), 1);
+      dlg.close();
+      dlg.remove();
+      if (!fromHistory) { ignorePops++; history.back(); }
+      resolve(v);
+    };
+    // Eingabemasken bekommen oben einen Zurück-Knopf (schließt ohne Speichern)
+    if (dlg.querySelector('.dlg-body input, .dlg-body select')) {
+      const head = document.createElement('div');
+      head.className = 'dlg-head';
+      head.innerHTML = '<button type="button" class="link">‹ Zurück</button>';
+      head.querySelector('button').addEventListener('click', () => finish(null));
+      dlg.insertBefore(head, dlg.firstChild);
+    }
+    dialogStack.push(finish);
+    history.pushState({ dialog: true }, '');
+    buttons.forEach(b => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.textContent = b.label;
+      if (b.cls) btn.className = b.cls;
+      btn.addEventListener('click', async () => {
+        if (b.onClick) {
+          const ok = await b.onClick(dlg);
+          if (ok === false) return;
+        }
+        finish(b.value);
+      });
+      box.appendChild(btn);
+    });
+    dlg.addEventListener('cancel', e => { e.preventDefault(); finish(null); });
+    document.body.appendChild(dlg);
+    dlg.showModal();
+    if (onOpen) onOpen(dlg);
+  });
+}
+
+function info(html) { return dialog(html, [{ label: 'OK', value: true, cls: 'primary' }]); }
+
+function confirmDialog(html, okLabel, okCls) {
+  return dialog(html, [
+    { label: okLabel, value: true, cls: okCls || 'primary' },
+    { label: 'Abbrechen', value: false }
+  ]);
+}
+
+/** Rückfrage während einer Eingabe: „Zurück zur Eingabe“ lässt alle Eingaben stehen. */
+function confirmBack(html, okLabel) {
+  return dialog(html, [
+    { label: okLabel, value: true, cls: 'primary' },
+    { label: 'Zurück zur Eingabe', value: false }
+  ]);
+}
+
+function listHtml(items, cls) {
+  return '<ul class="errors">' + items.map(t => '<li class="' + (cls || '') + '">' + esc(t) + '</li>').join('') + '</ul>';
+}
+
+/* ---------- Speichern mit Fehlerbehandlung ---------- */
+
+/** Übernimmt einen neuen Datenbestand und speichert ihn. Bei Fehler bleibt der alte Stand. */
+function commit(newData) {
+  try {
+    Store.save(newData);
+    state = newData;
+    return true;
+  } catch (e) {
+    info('<h3>Fehler</h3><p class="error">' + esc(e.message) + '</p>');
+    return false;
+  }
+}
+
+/* ---------- Seiten ---------- */
+
+const PAGES = {
+  start: 'Energie-App',
+  ablesen: 'Ablesen',
+  verlauf: 'Verlauf',
+  auswertung: 'Auswertung',
+  einstellungen: 'Einstellungen'
+};
+let currentPage = 'start';
+
+function showPage() {
+  let page = location.hash.replace('#', '');
+  if (!PAGES[page]) page = 'start';
+  currentPage = page;
+  document.querySelectorAll('section.page').forEach(s => s.classList.toggle('active', s.id === 'page-' + page));
+  document.querySelectorAll('nav.tabs a').forEach(a => a.classList.toggle('active', a.dataset.page === page));
+  $('pageTitle').textContent = PAGES[page];
+  if (page === 'ablesen') resetReadingForm();
+  render();
+  window.scrollTo(0, 0);
+}
+
+function factsHtml(rows) {
+  return rows.map(([k, v]) => '<dt>' + esc(k) + '</dt><dd>' + esc(v) + '</dd>').join('');
+}
+
+function render() {
+  if (!state) return;
+  renderStart();
+  if (currentPage === 'verlauf') renderHistory();
+  if (currentPage === 'einstellungen') renderSettings();
+  if (currentPage === 'auswertung') renderDash();
+}
+
+function renderStart() {
+  const today = EA.todayIso();
+  const sum = EA.summarize(state);
+  $('startFacts').innerHTML = factsHtml([
+    ['Letzte Ablesung', sum.lastReading ? EA.formatDate(sum.lastReading) : 'noch keine'],
+    ['Aktive Zähler', String(sum.activeMeters)],
+    ['Ablesungen', EA.formatNumber(sum.readings, 0)]
+  ]);
+  const days = EA.daysSinceBackup(state, today);
+  const hasData = sum.readings > 0 || sum.billingPeriods > 0 || sum.prices > 0;
+  const rem = $('backupReminder');
+  if (hasData && (days === null || days > 30)) {
+    rem.innerHTML = '<strong>Sicherung empfohlen.</strong> ' +
+      (days === null ? 'Es wurde noch keine Sicherung exportiert.' : 'Die letzte Sicherung ist ' + days + ' Tage alt.') +
+      ' <a href="#einstellungen">Jetzt sichern</a>';
+    rem.classList.remove('hidden');
+  } else {
+    rem.classList.add('hidden');
+  }
+
+  // Aktueller Monat und laufendes Jahr (Werte bis zur letzten Ablesung)
+  const [y, m] = today.split('-').map(Number);
+  const tomorrow = EA.isoFromDayNumber(EA.dayNumber(today) + 1);
+  const stand = sum.lastReading ? ' <span class="small muted">(Stand: letzte Ablesung ' + EA.formatDate(sum.lastReading) + ')</span>' : '';
+  $('startMonth').innerHTML = '<h3>' + MONTH_NAMES[m - 1] + ' ' + y + stand + '</h3>' +
+    valuesTable(EA.totals(state, EA.monthRange(y, m)[0], tomorrow));
+  $('startYear').innerHTML = '<h3>Laufendes Jahr ' + y + stand + '</h3>' +
+    valuesTable(EA.totals(state, y + '-01-01', tomorrow));
+  $('startForecast').innerHTML = forecastHtml(today);
+}
+
+const MONTH_NAMES = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
+
+/** Tabelle Verbrauch/Kosten je Sparte mit „Strom netto nach Einspeisung“ (Festlegung 10). */
+function dot(sp) { return '<span class="dot" style="background:' + DASH_COLOR[sp] + '"></span>'; }
+
+function valuesTable(t) {
+  let missing = false;
+  const qty = sp => {
+    const s = t[sp], mt = EA.meterForSparte(state, sp);
+    if (!s.covered) return '–';
+    if (sp === 'gas') {
+      return (s.kwhKnown ? EA.formatNumber(s.kwh, 0) + ' kWh' : '–') +
+        (s.qtyKnown ? '<div class="small muted">' + EA.formatNumber(s.qty, mt.decimals) + ' m³</div>' : '');
+    }
+    return EA.formatNumber(s.qty, mt.decimals) + ' ' + mt.unit;
+  };
+  const eur = sp => {
+    const s = t[sp];
+    if (!s.covered) return '–';
+    if (s.missingPrice) missing = true;
+    return EA.formatEuro(s.cost) + (s.missingPrice ? ' *' : '');
+  };
+  const row = (label, q, e, cls) => '<tr' + (cls ? ' class="' + cls + '"' : '') + '><td>' + label + '</td><td class="num">' + q +
+    '</td><td class="num">' + e + '</td></tr>';
+  const any = EA.SPARTEN.some(sp => t[sp].covered);
+  if (!any) return '<p class="small muted">Für diesen Zeitraum liegen noch keine Verbrauchsdaten vor (mindestens zwei Ablesungen nötig).</p>';
+  const html = '<table class="vals"><tr><th></th><th class="num">Menge</th><th class="num">Euro</th></tr>' +
+    row(dot('strom') + 'Strom-Netzbezug (Kosten)', qty('strom'), eur('strom')) +
+    row(dot('einspeisung') + 'Einspeisung (Erlös)', qty('einspeisung'), eur('einspeisung')) +
+    row(dot('net') + '<strong>Strom netto nach Einspeisung</strong>', '', '<strong>' + EA.formatEuro(t.stromNet) + '</strong>', 'sum') +
+    row(dot('gas') + 'Gas', qty('gas'), eur('gas')) +
+    row(dot('wasser') + 'Wasser', qty('wasser'), eur('wasser')) +
+    '</table>';
+  return html + (missing ? '<p class="small muted">* Für einzelne Tage fehlt ein Preis; diese Tage sind im Euro-Betrag nicht enthalten. Preise unter Einstellungen ergänzen.</p>' : '');
+}
+
+/** Abschlagsprognose je Sparte (Lastenheft 5.6). */
+function forecastHtml(today) {
+  const items = EA.SPARTEN.map(sp => ({ sp: sp, f: EA.forecast(state, sp, today) }));
+  const ok = items.filter(i => i.f.ok);
+  let html = '<h3>Abschlagsprognose</h3>';
+  if (!ok.length) {
+    return html + '<p class="small muted">Noch keine Prognose möglich. Dafür unter Einstellungen einen Abschlag mit ' +
+      'Abrechnungszeitraum und die Preise hinterlegen.</p>';
+  }
+  html += '<p class="small muted">Prognose, keine Abrechnung: Ist-Werte bis zur letzten Ablesung, danach hochgerechnet mit dem Tagesdurchschnitt.</p>';
+  html += ok.map(({ sp, f }) => {
+    const feed = sp === 'einspeisung';
+    let res, cls;
+    if (feed) { res = f.balance >= 0 ? 'Nachzahlung an Sie ' + EA.formatEuro(f.balance) : 'Rückforderung ' + EA.formatEuro(-f.balance); cls = f.balance >= 0 ? 'okc' : 'error'; }
+    else { res = f.balance >= 0 ? 'Guthaben ' + EA.formatEuro(f.balance) : 'Nachzahlung ' + EA.formatEuro(-f.balance); cls = f.balance >= 0 ? 'okc' : 'error'; }
+    return `
+      <div class="hist-item">
+        <div><strong>${esc(EA.SPARTE_LABEL[sp])}</strong>
+          <div class="sub">Abrechnungszeitraum ${EA.formatDate(f.cycle.start)} – ${EA.formatDate(f.cycle.end)}</div>
+          <div class="sub">Prognose ${feed ? 'Erlös' : 'Kosten'}: ${EA.formatEuro(f.forecastCost)}
+            (Ist ${f.actualDays} Tage: ${EA.formatEuro(f.actualCost)}, hochgerechnet ${f.estimatedDays} Tage: ${EA.formatEuro(f.estimatedCost)})</div>
+          <div class="sub">Abschläge im Zeitraum: ${EA.groupPayments(f.payments).map(g => g.count + " × " + EA.formatEuro(g.amount)).join(" + ") || "keine"} = ${EA.formatEuro(f.advancesTotal)}</div>
+          <div class="sub">Datengrundlage: Tagesdurchschnitt aus ${f.basisDays} Tagen</div>
+          ${f.missingDays ? '<div class="sub error">Für ' + f.missingDays + ' Tage fehlt ein Preis – Prognose unvollständig.</div>' : ''}
+        </div>
+        <div class="num"><span class="small muted">voraussichtlich</span><br><strong class="${cls}">${res}</strong></div>
+      </div>`;
+  }).join('');
+  return html;
+}
+
+/* ---------- Ablesen ---------- */
+
+function resetReadingForm() {
+  const today = EA.todayIso();
+  $('readDate').value = today;
+  $('readDate').max = today;
+  renderReadingForm(false);
+}
+
+/** Baut die Ablesemaske. keepValues: bereits eingegebene Werte bleiben stehen (z. B. bei Datumswechsel). */
+function renderReadingForm(keepValues) {
+  const kept = {};
+  if (keepValues) {
+    document.querySelectorAll('#readMeters .meter').forEach(card => {
+      kept[card.dataset.id] = {
+        val: card.querySelector('.val').value, start: card.querySelector('.start').value,
+        note: card.querySelector('.noteIn').value, chg: card.querySelector('.chgBox').checked
+      };
+    });
+  }
+  const active = state.meters.filter(m => m.active);
+  if (!active.length) {
+    $('readMeters').innerHTML = '<div class="card muted">Kein Zähler aktiv. Zähler lassen sich unter Einstellungen aktivieren.</div>';
+    return;
+  }
+  $('readMeters').innerHTML = active.map(m => `
+    <div class="card meter" data-id="${esc(m.id)}" style="--sp:${DASH_COLOR[m.sparte] || '#e3e6eb'}">
+      <div class="mhead"><strong>${esc(m.name)}</strong><span class="muted small">${esc(m.unit)}</span></div>
+      <div class="small muted last"></div>
+      <label class="fld"><span class="lbl">Neuer Stand</span>
+        <input class="big val" inputmode="decimal" enterkeyhint="next" autocomplete="off" placeholder="Stand eingeben">
+      </label>
+      <label class="fld chgFld hidden"><span>Anfangsstand des neuen Zählers</span>
+        <input class="big start" inputmode="decimal" enterkeyhint="next" autocomplete="off">
+      </label>
+      <label class="fld noteFld hidden"><span>Notiz</span><input class="noteIn" type="text" enterkeyhint="next"></label>
+      <div class="row">
+        <label class="chk small"><input type="checkbox" class="chgBox"> Zählerwechsel</label>
+        <button type="button" class="link noteBtn small">+ Notiz</button>
+      </div>
+      <div class="msg small"></div>
+    </div>`).join('');
+
+  document.querySelectorAll('#readMeters .meter').forEach(card => {
+    const k = kept[card.dataset.id];
+    if (k) {
+      card.querySelector('.val').value = k.val;
+      card.querySelector('.start').value = k.start;
+      card.querySelector('.noteIn').value = k.note;
+      card.querySelector('.chgBox').checked = k.chg;
+      if (k.note) card.querySelector('.noteFld').classList.remove('hidden');
+    }
+    card.querySelector('.chgBox').addEventListener('change', () => updateMeterCard(card));
+    card.querySelector('.noteBtn').addEventListener('click', () => {
+      card.querySelector('.noteFld').classList.remove('hidden');
+      card.querySelector('.noteIn').focus();
+    });
+    card.querySelectorAll('input').forEach(inp => {
+      inp.addEventListener('input', () => updateMeterCard(card));
+      inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); focusNext(inp); } });
+    });
+    updateMeterCard(card);
+  });
+}
+
+/** Springt mit „Weiter“ der Bildschirmtastatur zum nächsten sichtbaren Eingabefeld. */
+function focusNext(inp) {
+  const all = Array.from(document.querySelectorAll('#readMeters input:not([type=checkbox])'))
+    .filter(i => i.offsetParent !== null);
+  const i = all.indexOf(inp);
+  if (i >= 0 && i < all.length - 1) all[i + 1].focus(); else inp.blur();
+}
+
+/** Liest die Eingaben einer Zählerkarte. Gibt null zurück, wenn nichts eingegeben wurde. */
+function readCard(card) {
+  const valS = card.querySelector('.val').value.trim();
+  const chg = card.querySelector('.chgBox').checked;
+  if (!valS && !chg) return null;
+  const startS = card.querySelector('.start').value.trim();
+  return {
+    meterId: card.dataset.id, date: $('readDate').value,
+    value: EA.parseDecimal(valS), meterChange: chg,
+    newMeterStart: chg ? EA.parseDecimal(startS) : null,
+    note: card.querySelector('.noteIn').value.trim()
+  };
+}
+
+/** Aktualisiert Vorwert, Verbrauchsvorschau und Hinweise einer Zählerkarte. */
+function updateMeterCard(card, showErrors) {
+  const m = meterById(card.dataset.id);
+  const date = $('readDate').value;
+  const chg = card.querySelector('.chgBox').checked;
+  card.querySelector('.chgFld').classList.toggle('hidden', !chg);
+  card.querySelector('.lbl').textContent = chg ? 'Endstand des alten Zählers' : 'Neuer Stand';
+
+  const list = EA.readingsOf(state.readings, m.id);
+  const prev = list.filter(r => r.date < date).pop();
+  const same = list.find(r => r.date === date);
+  let last = prev
+    ? 'Letzter Stand: ' + EA.formatReading(EA.endValue(prev), m.decimals) + ' ' + m.unit + ' am ' + EA.formatDate(prev.date) +
+      (prev.meterChange ? ' (neuer Zähler)' : '')
+    : 'Noch keine frühere Ablesung.';
+  if (same) last += ' · Am ' + EA.formatDate(date) + ' bereits erfasst: ' + EA.formatReading(same.value, m.decimals) + ' ' + m.unit;
+  card.querySelector('.last').textContent = last;
+
+  const msg = card.querySelector('.msg');
+  const valInp = card.querySelector('.val');
+  const cand = readCard(card);
+  msg.className = 'msg small';
+  valInp.classList.remove('invalid');
+  if (!cand) { msg.textContent = ''; return null; }
+
+  const chk = EA.checkReading(state.readings, m, cand, { today: EA.todayIso() });
+  const typing = !showErrors;
+  // Beim Tippen nur Fehler zeigen, die sich nicht durch Weitertippen erledigen
+  const errs = chk.errors.filter(e => !(typing && /Zahl eingeben|Anfangsstand des neuen Zählers eingeben/.test(e)));
+  if (errs.length) {
+    msg.className = 'msg small error';
+    msg.textContent = errs.join(' ');
+    valInp.classList.add('invalid');
+  } else if (chk.prev && Number.isFinite(cand.value) && !chk.errors.length) {
+    const days = EA.dayNumber(date) - EA.dayNumber(chk.prev.date);
+    msg.textContent = '= ' + EA.formatNumber(cand.value - EA.endValue(chk.prev), m.decimals) + ' ' + m.unit +
+      ' in ' + days + (days === 1 ? ' Tag' : ' Tagen') + (chk.warnings.length ? ' – ' + chk.warnings[0] : '');
+    if (chk.warnings.length) msg.className = 'msg small error';
+  } else {
+    msg.textContent = '';
+  }
+  return chk;
+}
+
+async function saveReadings() {
+  const today = EA.todayIso();
+  const date = $('readDate').value;
+  const items = [];
+  let hasError = false;
+  document.querySelectorAll('#readMeters .meter').forEach(card => {
+    const cand = readCard(card);
+    if (!cand) return;
+    const chk = updateMeterCard(card, true);
+    if (chk.errors.length) hasError = true;
+    items.push({ card: card, cand: cand, chk: chk, meter: meterById(cand.meterId) });
+  });
+  if (!EA.isIsoDate(date)) { toast('Bitte ein Ablesedatum wählen.'); return; }
+  if (date > today) { toast('Das Ablesedatum liegt in der Zukunft.'); return; }
+  if (!items.length) { toast('Es wurde kein Stand eingegeben.'); return; }
+  if (hasError) {
+    toast('Bitte die rot markierten Angaben korrigieren.');
+    const first = items.find(i => i.chk.errors.length);
+    first.card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    return;
+  }
+
+  const warnings = items.filter(i => i.chk.warnings.length);
+  if (warnings.length) {
+    const ok = await confirmBack('<h3>Ungewöhnlich hoher Verbrauch</h3>' +
+      listHtml(warnings.map(i => i.meter.name + ': ' + i.chk.warnings.join(' '))) +
+      '<p>Bitte den Stand noch einmal prüfen. Trotzdem speichern?</p>', 'Trotzdem speichern');
+    if (!ok) return;
+  }
+  const dups = items.filter(i => i.chk.duplicate);
+  if (dups.length) {
+    const ok = await confirmBack('<h3>Bereits erfasst</h3><p>Am ' + EA.formatDate(date) +
+      ' gibt es schon eine Ablesung für:</p>' +
+      listHtml(dups.map(i => i.meter.name + ': ' + EA.formatReading(i.chk.duplicate.value, i.meter.decimals) + ' ' + i.meter.unit)) +
+      '<p>Soll sie überschrieben werden?</p>', 'Überschreiben');
+    if (!ok) return;
+  }
+
+  const d = clone(state);
+  items.forEach(i => {
+    if (i.chk.duplicate) d.readings = d.readings.filter(r => r.id !== i.chk.duplicate.id);
+    d.readings.push({
+      id: EA.newId('r'), meterId: i.cand.meterId, date: date, value: i.cand.value,
+      meterChange: i.cand.meterChange, newMeterStart: i.cand.meterChange ? i.cand.newMeterStart : null,
+      note: i.cand.note, source: 'manual', importId: null
+    });
+  });
+  if (commit(d)) {
+    toast(items.length === 1 ? '1 Ablesung gespeichert.' : items.length + ' Ablesungen gespeichert.');
+    renderReadingForm(false);
+    renderStart();
+    window.scrollTo(0, 0);
+  }
+}
+
+/* ---------- Verlauf ---------- */
+
+let histMeterId = null;
+let histLimit = 50;
+
+function renderHistory() {
+  if (!histMeterId || !meterById(histMeterId)) histMeterId = state.meters[0].id;
+  $('histMeters').innerHTML = state.meters.map(m =>
+    '<button type="button" data-id="' + esc(m.id) + '" class="' + (m.id === histMeterId ? 'on' : '') + '">' +
+    esc(m.name) + '</button>').join('');
+  $('histMeters').querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
+    histMeterId = b.dataset.id; histLimit = 50; renderHistory();
+  }));
+
+  const m = meterById(histMeterId);
+  const list = EA.readingsOf(state.readings, m.id);
+  const rows = [];
+  for (let i = list.length - 1; i >= 0 && rows.length < histLimit; i--) {
+    const r = list[i], prev = list[i - 1];
+    let sub = '';
+    if (prev) {
+      const days = EA.dayNumber(r.date) - EA.dayNumber(prev.date);
+      const q = r.value - EA.endValue(prev);
+      sub = '+ ' + EA.formatNumber(q, m.decimals) + ' ' + m.unit + ' in ' + days + (days === 1 ? ' Tag' : ' Tagen') +
+        ' (' + EA.formatNumber(q / days, 2) + ' ' + m.unit + '/Tag)';
+    }
+    if (r.meterChange) sub += (sub ? ' · ' : '') + 'neuer Zähler ab ' + EA.formatReading(r.newMeterStart, m.decimals) + ' ' + m.unit;
+    rows.push(`
+      <div class="hist-item">
+        <div>
+          <div><strong>${EA.formatDate(r.date)}</strong>
+            ${r.source === 'import' ? '<span class="badge">Import</span>' : ''}
+            ${r.meterChange ? '<span class="badge chg">Zählerwechsel</span>' : ''}</div>
+          <div class="val">${EA.formatReading(r.value, m.decimals)} ${esc(m.unit)}</div>
+          ${sub ? '<div class="sub">' + esc(sub) + '</div>' : ''}
+          ${r.note ? '<div class="sub">„' + esc(r.note) + '“</div>' : ''}
+        </div>
+        <div><button type="button" class="inline" data-edit="${esc(r.id)}">Bearbeiten</button></div>
+      </div>`);
+  }
+  $('histList').innerHTML = '<h3>' + esc(m.name) + '</h3>' +
+    (list.length ? '<p class="small muted">' + EA.formatNumber(list.length, 0) + ' Ablesungen, neueste zuerst</p>' + rows.join('')
+      : '<p class="muted">Noch keine Ablesungen.</p>') +
+    (list.length > histLimit ? '<button type="button" id="btnMoreHist">Weitere anzeigen</button>' : '');
+  $('histList').querySelectorAll('[data-edit]').forEach(b => b.addEventListener('click', () => editReading(b.dataset.edit)));
+  if ($('btnMoreHist')) $('btnMoreHist').addEventListener('click', () => { histLimit += 50; renderHistory(); });
+
+  // Importe (gesammelt löschbar)
+  const imps = state.imports
+    .map(im => Object.assign({}, im, { left: importItemCount(im.id) }))
+    .filter(im => im.left > 0)
+    .reverse();
+  $('importList').innerHTML = '<h3>Importe</h3>' + (imps.length ? imps.map(im => `
+      <div class="hist-item">
+        <div><strong>${esc(EA.formatDateTime(im.at))}</strong>
+          <div class="sub">${esc(im.fileName || '')}</div>
+          <div class="sub">${EA.formatNumber(im.left, 0)} ${im.kind === 'abrechnungszeitraeume' ? 'Abrechnungszeiträume' : 'Ablesungen'} aus diesem Import vorhanden</div></div>
+        <div><button type="button" class="inline danger" data-delimp="${esc(im.id)}">Löschen</button></div>
+      </div>`).join('') : '<p class="small muted">Keine importierten Ablesungen vorhanden.</p>');
+  $('importList').querySelectorAll('[data-delimp]').forEach(b => b.addEventListener('click', () => deleteImport(b.dataset.delimp)));
+}
+
+async function editReading(id) {
+  const r = state.readings.find(x => x.id === id);
+  if (!r) return;
+  const m = meterById(r.meterId);
+  const today = EA.todayIso();
+  const html = `
+    <h3>Ablesung bearbeiten</h3>
+    <p class="small muted">${esc(m.name)} ${r.source === 'import' ? '<span class="badge">Import</span>' : ''}</p>
+    <label class="fld"><span>Ablesedatum</span><input type="date" class="e-date" max="${today}" value="${r.date}"></label>
+    <label class="fld"><span class="e-lbl">Stand (${esc(m.unit)})</span>
+      <input class="big e-val" inputmode="decimal" autocomplete="off" value="${esc(EA.formatReading(r.value, 0).replace(/\./g, ''))}"></label>
+    <label class="chk small"><input type="checkbox" class="e-chg" ${r.meterChange ? 'checked' : ''}> Zählerwechsel</label>
+    <label class="fld e-startFld ${r.meterChange ? '' : 'hidden'}"><span>Anfangsstand des neuen Zählers (${esc(m.unit)})</span>
+      <input class="big e-start" inputmode="decimal" autocomplete="off"
+        value="${r.meterChange ? esc(EA.formatReading(r.newMeterStart, 0).replace(/\./g, '')) : ''}"></label>
+    <label class="fld"><span>Notiz</span><input type="text" class="e-note" value="${esc(r.note)}"></label>
+    <div class="e-msg small error"></div>`;
+
+  const read = dlg => {
+    const chg = dlg.querySelector('.e-chg').checked;
+    return {
+      meterId: m.id, date: dlg.querySelector('.e-date').value,
+      value: EA.parseDecimal(dlg.querySelector('.e-val').value), meterChange: chg,
+      newMeterStart: chg ? EA.parseDecimal(dlg.querySelector('.e-start').value) : null,
+      note: dlg.querySelector('.e-note').value.trim()
+    };
+  };
+
+  const result = await dialog(html, [
+    { label: 'Speichern', value: 'save', cls: 'primary', onClick: async dlg => {
+      const cand = read(dlg);
+      const chk = EA.checkReading(state.readings, m, cand, { today: today, excludeId: r.id });
+      if (chk.errors.length) { dlg.querySelector('.e-msg').textContent = chk.errors.join(' '); return false; }
+      if (chk.warnings.length && !(await confirmBack('<h3>Ungewöhnlich hoher Verbrauch</h3>' +
+        listHtml(chk.warnings) + '<p>Trotzdem speichern?</p>', 'Trotzdem speichern'))) return false;
+      if (chk.duplicate && !(await confirmBack('<h3>Bereits erfasst</h3><p>Am ' + EA.formatDate(cand.date) +
+        ' gibt es schon eine Ablesung (' + EA.formatReading(chk.duplicate.value, m.decimals) + ' ' + m.unit +
+        '). Soll sie überschrieben werden?</p>', 'Überschreiben'))) return false;
+      const d = clone(state);
+      if (chk.duplicate) d.readings = d.readings.filter(x => x.id !== chk.duplicate.id);
+      const t = d.readings.find(x => x.id === r.id);
+      Object.assign(t, { date: cand.date, value: cand.value, meterChange: cand.meterChange,
+        newMeterStart: cand.meterChange ? cand.newMeterStart : null, note: cand.note });
+      return commit(d);
+    } },
+    { label: 'Löschen', value: 'delete', cls: 'danger', onClick: async () => {
+      if (!(await confirmDialog('<h3>Ablesung löschen?</h3><p>' + esc(m.name) + ' vom ' + EA.formatDate(r.date) +
+        ': ' + EA.formatReading(r.value, m.decimals) + ' ' + esc(m.unit) + '</p>', 'Löschen', 'danger'))) return false;
+      const d = clone(state);
+      d.readings = d.readings.filter(x => x.id !== r.id);
+      return commit(d);
+    } },
+    { label: 'Abbrechen', value: null }
+  ], dlg => {
+    dlg.querySelector('.e-chg').addEventListener('change', e => {
+      dlg.querySelector('.e-startFld').classList.toggle('hidden', !e.target.checked);
+      dlg.querySelector('.e-lbl').textContent = e.target.checked ? 'Endstand des alten Zählers (' + m.unit + ')' : 'Stand (' + m.unit + ')';
+    });
+    if (r.meterChange) dlg.querySelector('.e-lbl').textContent = 'Endstand des alten Zählers (' + m.unit + ')';
+  });
+  if (result === 'save') toast('Ablesung gespeichert.');
+  if (result === 'delete') toast('Ablesung gelöscht.');
+  render();
+}
+
+function importItemCount(importId) {
+  return state.readings.filter(r => r.importId === importId).length +
+    state.billingPeriods.filter(b => b.importId === importId).length;
+}
+
+async function deleteImport(importId) {
+  const im = state.imports.find(x => x.id === importId);
+  const count = importItemCount(importId);
+  const what = im.kind === 'abrechnungszeitraeume' ? 'Abrechnungszeiträume' : 'Ablesungen';
+  const ok = await confirmDialog('<h3>Import löschen?</h3><p>Alle ' + count + ' ' + what + ' aus dem Import vom ' +
+    esc(EA.formatDateTime(im.at)) + (im.fileName ? ' (' + esc(im.fileName) + ')' : '') + ' werden gelöscht. ' +
+    'Einträge, die beim Import ersetzt wurden, kommen dadurch nicht zurück – dafür gibt es die automatische Sicherung.</p>',
+    'Import löschen', 'danger');
+  if (!ok) return;
+  const d = clone(state);
+  d.readings = d.readings.filter(r => r.importId !== importId);
+  d.billingPeriods = d.billingPeriods.filter(b => b.importId !== importId);
+  if (commit(d)) { toast(count + ' ' + what + ' gelöscht.'); render(); }
+}
+
+/* ---------- Einstellungen: Zähler ---------- */
+
+function renderSettings() {
+  $('meterList').innerHTML = state.meters.map(m => `
+    <div class="hist-item">
+      <div><strong>${esc(m.name)}</strong>
+        ${m.active ? '' : '<span class="badge chg">inaktiv</span>'}
+        <div class="sub">${esc(EA.SPARTE_LABEL[m.sparte])} · ${esc(m.unit)} · ${m.decimals} Nachkommastelle${m.decimals === 1 ? '' : 'n'}</div></div>
+      <div><button type="button" class="inline" data-meter="${esc(m.id)}">Bearbeiten</button></div>
+    </div>`).join('');
+  $('meterList').querySelectorAll('[data-meter]').forEach(b => b.addEventListener('click', () => editMeter(b.dataset.meter)));
+  renderPrices();
+  renderAdvances();
+  renderBilling();
+  renderBackupInfo();
+}
+
+async function editMeter(id) {
+  const m = meterById(id);
+  const html = `
+    <h3>Zähler bearbeiten</h3>
+    <p class="small muted">${esc(EA.SPARTE_LABEL[m.sparte])}, Einheit ${esc(m.unit)}</p>
+    <label class="fld"><span>Name</span><input type="text" class="m-name" value="${esc(m.name)}"></label>
+    <label class="fld"><span>Nachkommastellen in der Anzeige</span>
+      <select class="m-dec">${[0, 1, 2, 3, 4].map(n => '<option' + (n === m.decimals ? ' selected' : '') + '>' + n + '</option>').join('')}</select></label>
+    <label class="chk"><input type="checkbox" class="m-active" ${m.active ? 'checked' : ''}> aktiv (erscheint beim Ablesen)</label>
+    <p class="small muted">Hinweis: Der Name wird im CSV-Import zur Zuordnung verwendet. Nach einer Umbenennung bitte eine neue Vorlage herunterladen.</p>
+    <div class="m-msg small error"></div>`;
+  const res = await dialog(html, [
+    { label: 'Speichern', value: true, cls: 'primary', onClick: dlg => {
+      const name = dlg.querySelector('.m-name').value.trim();
+      const msg = dlg.querySelector('.m-msg');
+      if (!name) { msg.textContent = 'Bitte einen Namen angeben.'; return false; }
+      if (state.meters.some(x => x.id !== id && x.name.trim().toLowerCase() === name.toLowerCase())) {
+        msg.textContent = 'Diesen Namen hat schon ein anderer Zähler.'; return false;
+      }
+      const d = clone(state);
+      Object.assign(d.meters.find(x => x.id === id), {
+        name: name, decimals: Number(dlg.querySelector('.m-dec').value), active: dlg.querySelector('.m-active').checked
+      });
+      return commit(d);
+    } },
+    { label: 'Abbrechen', value: false }
+  ]);
+  if (res) { toast('Zähler gespeichert.'); render(); }
+}
+
+/* ---------- Einstellungen: Datensicherung ---------- */
+
+function renderBackupInfo() {
+  const sum = EA.summarize(state);
+  $('backupFacts').innerHTML = factsHtml([
+    ['Zähler', String(sum.meters)],
+    ['Ablesungen', EA.formatNumber(sum.readings, 0)],
+    ['Zeitraum', sum.from ? EA.formatDate(sum.from) + ' – ' + EA.formatDate(sum.to) : '–'],
+    ['Letzte Sicherung', state.meta.lastBackupAt ? EA.formatDateTime(state.meta.lastBackupAt) : 'noch nie'],
+    ['Prüfsumme', EA.checksum(state)]
+  ]);
+  const auto = Store.loadAutoBackup();
+  $('autoBackupInfo').textContent = auto
+    ? 'Vorhanden vom ' + EA.formatDateTime(auto.exportedAt) + ' (' + reasonLabel(auto.reason) + '). ' +
+      'Es wird immer nur die letzte automatische Sicherung aufbewahrt.'
+    : 'Noch keine vorhanden. Sie wird vor jedem Import automatisch angelegt.';
+  $('btnRestoreAuto').disabled = !auto;
+}
+
+function reasonLabel(r) {
+  return { 'vor-import': 'vor einem Import', 'vor-wiederherstellung': 'vor einer Wiederherstellung',
+    'vor-loeschen': 'vor dem Löschen aller Daten', 'vor-testdaten': 'vor dem Erzeugen von Testdaten' }[r] || r;
+}
+
+/* ---------- Dateien speichern ---------- */
+
+const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+  (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+/** Speichert eine Datei. Auf dem iPhone über das Teilen-Menü („In Dateien sichern“), sonst als Download.
+ *  Gibt false zurück, wenn der Nutzer abbricht. */
+async function saveFile(fileName, text, mime) {
+  const blob = new Blob([text], { type: mime });
+  if (isIOS && navigator.canShare) {
+    const file = new File([blob], fileName, { type: mime });
+    if (navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file] }); return true; }
+      catch (e) { if (e.name === 'AbortError') return false; /* sonst Download versuchen */ }
+    }
+  }
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = fileName;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+  return true;
+}
+
+/* ---------- JSON-Export und -Import ---------- */
+
+async function exportJson() {
+  const now = new Date();
+  const copy = clone(state);
+  copy.meta.lastBackupAt = now.toISOString();
+  const text = JSON.stringify(EA.wrapBackup(copy, now.toISOString(), 'export'), null, 2);
+  const ok = await saveFile(EA.backupFileName(EA.todayIso(now)), text, 'application/json');
+  if (ok && commit(copy)) {
+    render();
+    toast('Sicherung exportiert. Prüfsumme ' + EA.checksum(copy));
+  }
+}
+
+function previewHtml(title, data, exportedAt, fileName) {
+  const s = EA.summarize(data);
+  const cur = EA.summarize(state);
+  return '<h3>' + esc(title) + '</h3>' +
+    (fileName ? '<p class="small muted">' + esc(fileName) + '</p>' : '') +
+    '<dl class="facts">' + factsHtml([
+      ['Gesichert am', exportedAt ? EA.formatDateTime(exportedAt) : '–'],
+      ['Zähler', String(s.meters)],
+      ['Ablesungen', EA.formatNumber(s.readings, 0)],
+      ['Abrechnungszeiträume', EA.formatNumber(s.billingPeriods, 0)],
+      ['Preiseinträge', EA.formatNumber(s.prices, 0)],
+      ['Abschläge', EA.formatNumber(s.advances, 0)],
+      ['Zeitraum', s.from ? EA.formatDate(s.from) + ' – ' + EA.formatDate(s.to) : '–'],
+      ['Prüfsumme', EA.checksum(data)]
+    ]) + '</dl>' +
+    '<p class="notice small"><strong>Achtung:</strong> Alle aktuellen Daten werden ersetzt ' +
+    '(derzeit ' + EA.formatNumber(cur.readings, 0) + ' Ablesungen). Der jetzige Stand wird vorher ' +
+    'automatisch gesichert und lässt sich wiederherstellen.</p>';
+}
+
+/** Ersetzt alle Daten nach automatischer Sicherung des jetzigen Stands. */
+function replaceAll(newData, reason) {
+  try {
+    Store.saveAutoBackup(state, reason);
+  } catch (e) {
+    info('<h3>Abgebrochen</h3><p class="error">' + esc(e.message) + '</p><p>Es wurde nichts geändert.</p>');
+    return false;
+  }
+  return commit(newData);
+}
+
+async function importJsonFile(file) {
+  const text = await file.text();
+  const res = EA.parseBackup(text);
+  if (!res.data) {
+    await info('<h3>Import nicht möglich</h3><p>' + esc(file.name) + '</p>' +
+      listHtml(res.errors.slice(0, 10), 'error') +
+      (res.errors.length > 10 ? '<p class="small muted">… und ' + (res.errors.length - 10) + ' weitere</p>' : '') +
+      '<p>Es wurde nichts geändert.</p>');
+    return;
+  }
+  const ok = await confirmDialog(previewHtml('Sicherung importieren?', res.data, res.exportedAt, file.name),
+    'Importieren und ersetzen');
+  if (!ok) return;
+  if (replaceAll(res.data, 'vor-import')) {
+    render();
+    toast('Import abgeschlossen. Prüfsumme ' + EA.checksum(state));
+  }
+}
+
+async function restoreAutoBackup() {
+  const auto = Store.loadAutoBackup();
+  if (!auto) return;
+  const res = EA.parseBackup(JSON.stringify(auto));
+  if (!res.data) {
+    await info('<h3>Wiederherstellung nicht möglich</h3>' + listHtml(res.errors.slice(0, 10), 'error'));
+    return;
+  }
+  const ok = await confirmDialog(previewHtml('Automatische Sicherung wiederherstellen?', res.data, auto.exportedAt),
+    'Wiederherstellen');
+  if (!ok) return;
+  if (replaceAll(res.data, 'vor-wiederherstellung')) {
+    render();
+    toast('Wiederhergestellt. Der vorherige Stand liegt jetzt in der automatischen Sicherung.');
+  }
+}
+
+async function clearAll() {
+  const ok = await confirmDialog('<h3>Alle Daten löschen?</h3><p>Alle Ablesungen, Preise und Einstellungen ' +
+    'werden gelöscht. Der jetzige Stand wird vorher automatisch gesichert und lässt sich einmal wiederherstellen.</p>',
+    'Alle Daten löschen', 'danger');
+  if (!ok) return;
+  const empty = EA.createEmptyData(new Date().toISOString());
+  empty.meta.lastBackupAt = state.meta.lastBackupAt;
+  if (replaceAll(empty, 'vor-loeschen')) { render(); toast('Alle Daten gelöscht.'); }
+}
+
+/* ---------- CSV-Vorlagen und -Importe (Lastenheft 8.1 a und b) ---------- */
+
+async function downloadCsvTemplate() {
+  await saveFile('energie-vorlage-zaehlerstaende.csv', EA.buildCsv(EA.readingTemplateRows(state.meters)), 'text/csv');
+}
+
+async function downloadBillingTemplate() {
+  await saveFile('energie-vorlage-abrechnungszeitraeume.csv', EA.buildCsv(EA.billingTemplateRows()), 'text/csv');
+}
+
+/** Beschreibung der beiden CSV-Importarten. */
+const CSV_KINDS = {
+  zaehlerstaende: {
+    title: 'Zählerstände importieren?', one: 'Ablesung', many: 'Ablesungen', dupText: 'mit gleichem Zähler und Datum',
+    parse: text => EA.parseReadingCsv(text, state.meters),
+    analyze: (parsed, mode, today, id) => EA.analyzeReadingImport(state, parsed, mode, today, id),
+    dates: a => a.accepted.map(r => r.date),
+    apply: (d, a) => {
+      const rep = new Set(a.replacedIds);
+      d.readings = d.readings.filter(r => !rep.has(r.id)).concat(a.accepted);
+    },
+    where: 'Die importierten Ablesungen sind im Verlauf mit „Import“ gekennzeichnet und lassen sich dort unter „Importe“ gesammelt löschen.'
+  },
+  abrechnungszeitraeume: {
+    title: 'Abrechnungszeiträume importieren?', one: 'Abrechnungszeitraum', many: 'Abrechnungszeiträume',
+    dupText: 'mit gleicher Sparte und gleichem Zeitraum',
+    parse: text => EA.parseBillingCsv(text),
+    analyze: (parsed, mode, today, id) => EA.analyzeBillingImport(state, parsed, mode, today, id),
+    dates: a => a.accepted.reduce((l, b) => l.concat([b.from, b.to]), []),
+    apply: (d, a) => {
+      const rep = new Set(a.replacedIds);
+      d.billingPeriods = d.billingPeriods.filter(b => !rep.has(b.id)).concat(a.accepted);
+    },
+    where: 'Die importierten Abrechnungszeiträume sind mit „Import“ gekennzeichnet und lassen sich im Verlauf unter „Importe“ gesammelt löschen.'
+  }
+};
+
+function csvAnalysisHtml(cfg, fileName, parsed, a) {
+  const dates = cfg.dates(a).sort();
+  const total = parsed.rows.length + parsed.errors.length;
+  const lim = 50;
+  const lines = list => listHtml(list.slice(0, lim).map(e => 'Zeile ' + e.line + ': ' + e.msg)) +
+    (list.length > lim ? '<p class="small muted">… und ' + (list.length - lim) + ' weitere</p>' : '');
+  return '<h3>' + esc(cfg.title) + '</h3><p class="small muted">' + esc(fileName) + '</p>' +
+    '<dl class="facts">' + factsHtml([
+      ['Datensätze in der Datei', EA.formatNumber(total, 0)],
+      ['Werden übernommen', EA.formatNumber(a.accepted.length, 0)],
+      ['Fehlerhaft (nicht übernommen)', EA.formatNumber(a.errors.length, 0)],
+      ['Bereits vorhanden', EA.formatNumber(a.duplicates, 0)],
+      ['Zeitraum', dates.length ? EA.formatDate(dates[0]) + ' – ' + EA.formatDate(dates[dates.length - 1]) : '–']
+    ]) + '</dl>' +
+    (a.duplicates ? '<div class="notice small"><strong>' + a.duplicates + ' ' + esc(a.duplicates === 1 ? cfg.one : cfg.many) +
+      '</strong> gibt es ' + esc(cfg.dupText) + ' schon. Was soll damit passieren?<br>' +
+      '<label class="chk"><input type="radio" name="dupmode" value="skip"' + (a.mode === 'skip' ? ' checked' : '') + '> überspringen (vorhandene behalten)</label><br>' +
+      '<label class="chk"><input type="radio" name="dupmode" value="replace"' + (a.mode === 'replace' ? ' checked' : '') + '> ersetzen (Werte aus der Datei nehmen)</label></div>' : '') +
+    (a.errors.length ? '<h3 class="error" style="margin-top:12px">Fehlerhafte Zeilen</h3>' + lines(a.errors) : '') +
+    (a.warnings.length ? '<h3 style="margin-top:12px">Hinweise (werden trotzdem übernommen)</h3>' + lines(a.warnings) : '') +
+    '<p class="small muted">Vor dem Import wird automatisch eine Sicherung angelegt.</p>';
+}
+
+async function importCsvFile(file, kind) {
+  const cfg = CSV_KINDS[kind];
+  const text = EA.decodeText(await file.arrayBuffer());
+  const parsed = cfg.parse(text);
+  if (parsed.headerError) {
+    await info('<h3>Import nicht möglich</h3><p>' + esc(file.name) + '</p><p class="error">' + esc(parsed.headerError) + '</p>');
+    return;
+  }
+  const importId = EA.newId('imp');
+  const today = EA.todayIso();
+  let a = Object.assign(cfg.analyze(parsed, 'skip', today, importId), { mode: 'skip' });
+
+  const wire = dlg => {
+    const btn = dlg.querySelector('.dlg-buttons button');
+    btn.disabled = a.accepted.length === 0;
+    btn.textContent = a.accepted.length + ' ' + (a.accepted.length === 1 ? cfg.one : cfg.many) + ' importieren';
+    dlg.querySelectorAll('input[name=dupmode]').forEach(r => r.addEventListener('change', () => {
+      a = Object.assign(cfg.analyze(parsed, r.value, today, importId), { mode: r.value });
+      dlg.querySelector('.dlg-body').innerHTML = csvAnalysisHtml(cfg, file.name, parsed, a);
+      wire(dlg);
+    }));
+  };
+  const ok = await dialog(csvAnalysisHtml(cfg, file.name, parsed, a), [
+    { label: 'Importieren', value: true, cls: 'primary' },
+    { label: 'Abbrechen', value: false }
+  ], wire);
+  if (!ok) return;
+
+  const d = clone(state);
+  cfg.apply(d, a);
+  d.imports.push({ id: importId, at: new Date().toISOString(), kind: kind, fileName: file.name, count: a.accepted.length });
+  if (!replaceAll(d, 'vor-import')) return;
+  render();
+  await info('<h3>Import abgeschlossen</h3><p>' + a.accepted.length + ' ' + esc(a.accepted.length === 1 ? cfg.one : cfg.many) +
+    ' übernommen' + (a.replacedIds.length ? ', davon ' + a.replacedIds.length + ' ersetzt' : '') +
+    (a.skipped ? ', ' + a.skipped + ' vorhandene übersprungen' : '') + '.</p>' +
+    (a.errors.length ? '<p><strong>Nicht übernommen:</strong></p>' +
+      listHtml(a.errors.map(e => 'Zeile ' + e.line + ': ' + e.msg), 'error') : '') +
+    '<p class="small muted">' + esc(cfg.where) + '</p>');
+}
+
+/* ---------- Formulardialog ---------- */
+
+/** Eingabefeld für formDialog. f = { key, label, type: 'date'|'num'|'text'|'select', options, optional } */
+function fieldHtml(f, v) {
+  const lbl = '<span>' + esc(f.label) + (f.optional ? ' (optional)' : '') + '</span>';
+  if (f.type === 'months') {
+    const sel = v || [];
+    return '<div class="fld">' + lbl + '<div class="months" data-k="' + f.key + '">' + MONTH_NAMES.map((name, i) =>
+      '<label class="chk small"><input type="checkbox" value="' + (i + 1) + '"' + (sel.includes(i + 1) ? ' checked' : '') + '> ' +
+      name.slice(0, 3) + '</label>').join('') + '</div></div>';
+  }
+  if (f.type === 'select') {
+    return '<label class="fld">' + lbl + '<select data-k="' + f.key + '">' + f.options.map(o =>
+      '<option value="' + esc(o.value) + '"' + (o.value === v ? ' selected' : '') + '>' + esc(o.label) + '</option>').join('') +
+      '</select></label>';
+  }
+  const val = v === null || v === undefined ? '' : (f.type === 'num' ? EA.csvNumber(v) : v);
+  const attr = f.type === 'date' ? 'type="date"' : f.type === 'num' ? 'inputmode="decimal" autocomplete="off"' : 'type="text"';
+  return '<label class="fld">' + lbl + '<input ' + attr + ' data-k="' + f.key + '" value="' + esc(val) + '"></label>';
+}
+
+/** Liest die Felder: Zahlen über EA.parseDecimal (leer + optional = null, leer sonst = NaN). */
+function readFields(dlg, fields) {
+  const o = {};
+  fields.forEach(f => {
+    const el = dlg.querySelector('[data-k="' + f.key + '"]');
+    if (f.type === 'months') { o[f.key] = Array.from(el.querySelectorAll('input:checked')).map(i => Number(i.value)); return; }
+    const v = el.value.trim();
+    if (f.type === 'num') o[f.key] = v === '' ? (f.optional ? null : NaN) : EA.parseDecimal(v);
+    else o[f.key] = v;
+  });
+  return o;
+}
+
+/** Dialog mit Eingabefeldern. onSave(werte, dlg) gibt true (gespeichert) oder eine Fehlermeldung zurück.
+ *  onDelete() gibt true zurück, wenn gelöscht wurde. Ergebnis: 'save', 'delete' oder null. */
+function formDialog(title, fields, values, opts) {
+  const html = '<h3>' + esc(title) + '</h3>' + (opts.intro || '') +
+    fields.map(f => fieldHtml(f, values[f.key])).join('') + '<p class="f-msg small error"></p>';
+  const buttons = [{ label: 'Speichern', value: 'save', cls: 'primary', onClick: async dlg => {
+    const r = await opts.onSave(readFields(dlg, fields), dlg);
+    if (r === true) return true;
+    if (typeof r === 'string') dlg.querySelector('.f-msg').textContent = r;
+    return false;
+  } }];
+  if (opts.onDelete) buttons.push({ label: 'Löschen', value: 'delete', cls: 'danger', onClick: async () => (await opts.onDelete()) === true });
+  buttons.push({ label: 'Abbrechen', value: null });
+  return dialog(html, buttons, opts.onOpen);
+}
+
+/* ---------- Einstellungen: Preise ---------- */
+
+const PRICE_FIELDS = {
+  strom: [
+    { key: 'validFrom', label: 'gültig ab', type: 'date' },
+    { key: 'workCt', label: 'Arbeitspreis (ct/kWh)', type: 'num' },
+    { key: 'baseMonth', label: 'Grundpreis (€/Monat)', type: 'num' },
+    { key: 'tariff', label: 'Versorger / Tarifname', type: 'text', optional: true }
+  ],
+  gas: [
+    { key: 'validFrom', label: 'gültig ab', type: 'date' },
+    { key: 'workCt', label: 'Arbeitspreis (ct/kWh)', type: 'num' },
+    { key: 'baseMonth', label: 'Grundpreis (€/Monat)', type: 'num' },
+    { key: 'calorificValue', label: 'Brennwert (kWh/m³)', type: 'num' },
+    { key: 'stateNumber', label: 'Zustandszahl', type: 'num' },
+    { key: 'tariff', label: 'Versorger / Tarifname', type: 'text', optional: true }
+  ],
+  wasser: [
+    { key: 'validFrom', label: 'gültig ab', type: 'date' },
+    { key: 'waterPerM3', label: 'Wasserpreis (€/m³)', type: 'num' },
+    { key: 'sewagePerM3', label: 'Schmutzwasserpreis (€/m³, nach Frischwassermenge)', type: 'num' },
+    { key: 'baseMonth', label: 'Grundgebühr (€/Monat)', type: 'num' },
+    { key: 'rainAreaM2', label: 'Niederschlagswasser: versiegelte Fläche (m²)', type: 'num' },
+    { key: 'rainPerM2Year', label: 'Niederschlagswassergebühr (€ je m² und Jahr)', type: 'num' }
+  ],
+  einspeisung: [
+    { key: 'validFrom', label: 'gültig ab', type: 'date' },
+    { key: 'feedInCt', label: 'Vergütung Stufe 1 (ct/kWh), bis zur Grenze', type: 'num' },
+    { key: 'feedInCt2', label: 'Vergütung Stufe 2 (ct/kWh), über der Grenze', type: 'num', optional: true },
+    { key: 'tierLimitKw', label: 'Grenze Stufe 1 (kW), meist 10', type: 'num', optional: true },
+    { key: 'plantKwp', label: 'Anlagenleistung (kWp)', type: 'num', optional: true }
+  ]
+};
+
+let priceSparte = 'strom';
+let advSparte = 'strom';
+
+function spartenSeg(el, current, onPick) {
+  el.innerHTML = EA.SPARTEN.map(sp => '<button type="button" data-sp="' + sp + '" class="' + (sp === current ? 'on' : '') + '">' +
+    esc(EA.SPARTE_LABEL[sp]) + '</button>').join('');
+  el.querySelectorAll('button').forEach(b => b.addEventListener('click', () => onPick(b.dataset.sp)));
+}
+
+function priceSummary(sp, p) {
+  const n = (v, d) => EA.formatNumber(v, d);
+  if (sp === 'strom') return n(p.workCt, 2) + ' ct/kWh · ' + n(p.baseMonth, 2) + ' €/Monat' + (p.tariff ? ' · ' + p.tariff : '');
+  if (sp === 'gas') return n(p.workCt, 2) + ' ct/kWh · ' + n(p.baseMonth, 2) + ' €/Monat · Brennwert ' + n(p.calorificValue, 3) +
+    ' · Zustandszahl ' + n(p.stateNumber, 4) + (p.tariff ? ' · ' + p.tariff : '');
+  if (sp === 'wasser') return 'Wasser ' + n(p.waterPerM3, 2) + ' €/m³ · Schmutzwasser ' + n(p.sewagePerM3, 2) + ' €/m³ · Niederschlagswasser ' +
+    n(p.rainAreaM2, 0) + ' m² × ' + n(p.rainPerM2Year, 2) + ' €/m²/Jahr · Grundgebühr ' +
+    n(p.baseMonth, 2) + ' €/Monat';
+  if (Number.isFinite(p.feedInCt2) && Number.isFinite(p.plantKwp)) {
+    const lim = Number.isFinite(p.tierLimitKw) && p.tierLimitKw > 0 ? p.tierLimitKw : 10;
+    return n(p.feedInCt, 2) + ' ct bis ' + n(lim, 0) + ' kW · ' + n(p.feedInCt2, 2) + ' ct darüber · Anlage ' + n(p.plantKwp, 2) +
+      ' kWp → Mischsatz ' + n(EA.feedInRate(p), 3) + ' ct/kWh';
+  }
+  return n(p.feedInCt, 2) + ' ct/kWh' + (Number.isFinite(p.feedInCt2) ? ' (Stufe 2 ohne Anlagenleistung – zählt nicht)' : '');
+}
+
+function renderPrices() {
+  spartenSeg($('priceSparten'), priceSparte, sp => { priceSparte = sp; renderPrices(); });
+  const sorted = EA.sortByValidFrom(state.prices[priceSparte]);
+  const current = EA.priceAt(sorted, EA.todayIso());
+  $('priceList').innerHTML = sorted.length ? sorted.slice().reverse().map(p => `
+    <div class="hist-item">
+      <div><strong>ab ${EA.formatDate(p.validFrom)}</strong>${p === current ? '<span class="badge">gilt heute</span>' : ''}
+        <div class="sub">${esc(priceSummary(priceSparte, p))}</div></div>
+      <div><button type="button" class="inline" data-price="${esc(p.id)}">Bearbeiten</button></div>
+    </div>`).join('') : '<p class="small muted">Noch kein Preis für ' + esc(EA.SPARTE_LABEL[priceSparte]) + ' hinterlegt.</p>';
+  $('priceList').querySelectorAll('[data-price]').forEach(b => b.addEventListener('click', () => editPrice(b.dataset.price)));
+}
+
+async function editPrice(id) {
+  const sp = priceSparte;
+  const existing = id ? state.prices[sp].find(p => p.id === id) : null;
+  const fields = PRICE_FIELDS[sp];
+  const res = await formDialog((existing ? 'Preis bearbeiten: ' : 'Neuer Preis: ') + EA.SPARTE_LABEL[sp], fields, existing || {}, {
+    intro: '<p class="small muted">Alle Preise brutto.</p>',
+    onSave: vals => {
+      if (!EA.isIsoDate(vals.validFrom)) return 'Bitte „gültig ab“ angeben.';
+      for (const f of fields) {
+        if (f.type === 'num' && f.optional && vals[f.key] === null) continue;
+        if (f.type === 'num' && (!Number.isFinite(vals[f.key]) || vals[f.key] < 0)) return 'Bitte „' + f.label + '“ als Zahl angeben.';
+      }
+      if (sp === 'gas' && (vals.calorificValue <= 0 || vals.stateNumber <= 0)) return 'Brennwert und Zustandszahl müssen größer als 0 sein.';
+      if (sp === 'einspeisung' && vals.feedInCt2 !== null && vals.plantKwp === null) return 'Für Stufe 2 bitte die Anlagenleistung (kWp) angeben.';
+      if (sp === 'einspeisung' && vals.plantKwp !== null && vals.plantKwp <= 0) return 'Die Anlagenleistung muss größer als 0 sein.';
+      if (state.prices[sp].some(p => p.id !== id && p.validFrom === vals.validFrom)) {
+        return 'Für den ' + EA.formatDate(vals.validFrom) + ' gibt es schon einen Preis. Bitte diesen bearbeiten.';
+      }
+      const d = clone(state);
+      const entry = Object.assign({ id: id || EA.newId('p') }, vals);
+      if (id) d.prices[sp] = d.prices[sp].map(p => p.id === id ? entry : p); else d.prices[sp].push(entry);
+      return commit(d);
+    },
+    onDelete: existing ? async () => {
+      if (!(await confirmDialog('<h3>Preis löschen?</h3><p>' + esc(EA.SPARTE_LABEL[sp]) + ' ab ' + EA.formatDate(existing.validFrom) +
+        '</p><p>Kosten in diesem Zeitraum werden dann mit dem vorherigen Preis berechnet.</p>', 'Löschen', 'danger'))) return false;
+      const d = clone(state);
+      d.prices[sp] = d.prices[sp].filter(p => p.id !== id);
+      return commit(d);
+    } : null
+  });
+  if (res === 'save') toast('Preis gespeichert.');
+  if (res === 'delete') toast('Preis gelöscht.');
+  render();
+}
+
+/* ---------- Einstellungen: Abschläge ---------- */
+
+const ADVANCE_FIELDS = [
+  { key: 'amount', label: 'Abschlag je Zahlung (€)', type: 'num' },
+  { key: 'months', label: 'Monate, in denen ein Abschlag fällig ist', type: 'months' },
+  { key: 'validFrom', label: 'gültig ab', type: 'date' },
+  { key: 'periodStart', label: 'Abrechnungszeitraum Beginn', type: 'date' },
+  { key: 'periodEnd', label: 'Abrechnungszeitraum Ende', type: 'date' }
+];
+
+/** Gas: zusätzlich Heizperiode, freiwillig (Festlegung 39). */
+const HEAT_FIELDS = [
+  { key: 'heatStart', label: 'Heizperiode Beginn', type: 'date', optional: true },
+  { key: 'heatEnd', label: 'Heizperiode Ende', type: 'date', optional: true }
+];
+function advanceFields(sp) { return sp === 'gas' ? ADVANCE_FIELDS.concat(HEAT_FIELDS) : ADVANCE_FIELDS; }
+
+function renderAdvances() {
+  spartenSeg($('advSparten'), advSparte, sp => { advSparte = sp; renderAdvances(); });
+  const due = state.settings.advanceDueDay[advSparte];
+  $('advDueDay').innerHTML = Array.from({ length: 31 }, (_, i) => i + 1).map(n =>
+    '<option value="' + n + '"' + (n === due ? ' selected' : '') + '>' + n + '.' + (n > 28 ? ' (in kürzeren Monaten am Monatsletzten)' : '') + '</option>').join('');
+  const list = EA.sortByValidFrom(state.advances.filter(a => a.sparte === advSparte)).reverse();
+  $('advList').innerHTML = (advSparte === 'einspeisung' ? '<p class="small muted">Abschläge des Netzbetreibers für die Einspeisevergütung (Zahlungen an Sie).</p>' : '') +
+    (list.length ? list.map(a => `
+    <div class="hist-item">
+      <div><strong>${EA.formatEuro(a.amount)} je Zahlung</strong> ab ${EA.formatDate(a.validFrom)}
+        <div class="sub">${monthsText(a.months)}</div>
+        ${a.sparte === 'gas' ? '<div class="sub">' + heatText(a) + '</div>' : ''}
+        <div class="sub">Abrechnungszeitraum ${EA.formatDate(a.periodStart)} – ${EA.formatDate(a.periodEnd)}</div></div>
+      <div><button type="button" class="inline" data-adv="${esc(a.id)}">Bearbeiten</button></div>
+    </div>`).join('') : '<p class="small muted">Noch kein Abschlag für ' + esc(EA.SPARTE_LABEL[advSparte]) + ' hinterlegt.</p>');
+  $('advList').querySelectorAll('[data-adv]').forEach(b => b.addEventListener('click', () => editAdvance(b.dataset.adv)));
+}
+
+async function editAdvance(id) {
+  const sp = advSparte;
+  const existing = id ? state.advances.find(a => a.id === id) : null;
+  // Neuer Abschlag: Abrechnungszeitraum des letzten Eintrags vorschlagen
+  const last = EA.sortByValidFrom(state.advances.filter(a => a.sparte === sp)).pop();
+  // Neuer Abschlag: Zeitraum und Monate des letzten Eintrags vorschlagen, sonst alle Monate
+  const values = Object.assign({}, existing || (last ? { periodStart: last.periodStart, periodEnd: last.periodEnd, months: last.months } : { months: EA.ALL_MONTHS }));
+  // Gas: Heizperiode mit 01.11. bis 28.02. vorbelegen, wenn noch nichts angegeben ist (Festlegung 39)
+  if (sp === 'gas' && !values.heatStart && !values.heatEnd) Object.assign(values, EA.defaultHeating(values.periodStart, EA.todayIso()));
+  const res = await formDialog((existing ? 'Abschlag bearbeiten: ' : 'Neuer Abschlag: ') + EA.SPARTE_LABEL[sp], advanceFields(sp), values, {
+    onSave: vals => {
+      if (sp === 'gas') {
+        vals.heatStart = vals.heatStart || null;
+        vals.heatEnd = vals.heatEnd || null;
+        if (vals.heatStart && vals.heatEnd && vals.heatEnd < vals.heatStart) return 'Das Ende der Heizperiode liegt vor dem Beginn.';
+      }
+      if (!Number.isFinite(vals.amount) || vals.amount < 0) return 'Bitte den Abschlag als Zahl angeben.';
+      if (!vals.months.length) return 'Bitte mindestens einen Monat ankreuzen.';
+      if (![vals.validFrom, vals.periodStart, vals.periodEnd].every(EA.isIsoDate)) return 'Bitte alle drei Daten angeben.';
+      if (vals.periodEnd < vals.periodStart) return 'Das Ende des Abrechnungszeitraums liegt vor dem Beginn.';
+      const d = clone(state);
+      const entry = Object.assign({ id: id || EA.newId('a'), sparte: sp }, vals);
+      if (id) d.advances = d.advances.map(a => a.id === id ? entry : a); else d.advances.push(entry);
+      return commit(d);
+    },
+    onDelete: existing ? async () => {
+      if (!(await confirmDialog('<h3>Abschlag löschen?</h3><p>' + EA.formatEuro(existing.amount) + ' je Zahlung ab ' +
+        EA.formatDate(existing.validFrom) + '</p>', 'Löschen', 'danger'))) return false;
+      const d = clone(state);
+      d.advances = d.advances.filter(a => a.id !== id);
+      return commit(d);
+    } : null
+  });
+  if (res === 'save') toast('Abschlag gespeichert.');
+  if (res === 'delete') toast('Abschlag gelöscht.');
+  render();
+}
+
+function heatText(a) {
+  if (EA.isIsoDate(a.heatStart) && EA.isIsoDate(a.heatEnd)) return 'Heizperiode ' + EA.formatDate(a.heatStart) + ' – ' + EA.formatDate(a.heatEnd);
+  if (a.heatStart || a.heatEnd) return 'Heizperiode unvollständig (' + (a.heatStart ? 'ab ' + EA.formatDate(a.heatStart) : 'bis ' + EA.formatDate(a.heatEnd)) + ')';
+  return 'Heizperiode nicht angegeben';
+}
+
+/** „monatlich“ bzw. „11 Zahlungen: Jan, Feb, …“ */
+function monthsText(months) {
+  if (months.length === 12) return 'monatlich (12 Zahlungen im Jahr)';
+  return months.length + (months.length === 1 ? ' Zahlung' : ' Zahlungen') + ' im Jahr: ' +
+    months.slice().sort((a, b) => a - b).map(m => MONTH_NAMES[m - 1].slice(0, 3)).join(', ');
+}
+
+function saveDueDay() {
+  const d = clone(state);
+  d.settings.advanceDueDay[advSparte] = Number($('advDueDay').value);
+  if (commit(d)) { toast('Fälligkeitstag gespeichert.'); render(); }
+}
+
+/* ---------- Einstellungen: Abrechnungszeiträume ---------- */
+
+function unitDecimals(sparte, unit) {
+  const m = EA.meterForSparte(state, sparte);
+  return unit === 'kWh' && sparte === 'gas' ? 0 : (m ? m.decimals : 2);
+}
+
+/** ✔ wenn gleich (im Rahmen der Anzeige-Rundung), sonst ≠. */
+function matchMark(a, b, tol) {
+  return Math.abs(a - b) <= tol + 1e-9 ? '<span class="okc">✔</span>' : '<span class="error">≠</span>';
+}
+
+function renderBilling() {
+  const list = state.billingPeriods.slice().sort((a, b) => a.from < b.from ? 1 : a.from > b.from ? -1 : 0);
+  $('billingList').innerHTML = list.length ? list.map(b => {
+    const v = EA.periodValues(state, b.sparte, b.from, EA.isoFromDayNumber(EA.dayNumber(b.to) + 1));
+    const calcQty = b.sparte === 'gas' && b.unit === 'kWh' ? v.kwh : v.qty;
+    // mindestens so viele Nachkommastellen wie erfasst, damit der Abgleich mit der Abrechnung genau ist
+    const dec = Math.min(4, Math.max(unitDecimals(b.sparte, b.unit), (String(b.quantity).split('.')[1] || '').length));
+    const label = b.sparte === 'einspeisung' ? 'Erlös' : 'Kosten';
+    return `
+    <div class="hist-item">
+      <div><strong>${esc(EA.SPARTE_LABEL[b.sparte])}</strong>${b.source === 'import' ? '<span class="badge">Import</span>' : ''}
+        <div>${EA.formatDate(b.from)} – ${EA.formatDate(b.to)} (${EA.billingDays(b)} Tage)</div>
+        <table class="vals small" style="margin-top:6px">
+          <tr><th>Abgleich</th><th class="num">Menge</th><th class="num">${label}</th></tr>
+          <tr><td>Rechnung</td><td class="num">${EA.formatNumber(b.quantity, dec)} ${esc(b.unit)}</td>
+            <td class="num">${b.amount !== null ? EA.formatEuro(b.amount) : 'nicht erfasst'}</td></tr>
+          <tr><td>App</td><td class="num">${EA.formatNumber(calcQty, dec)} ${esc(b.unit)} ${matchMark(calcQty, b.quantity, Math.pow(10, -dec) / 2)}</td>
+            <td class="num">${v.missingPrice ? 'Preis fehlt (' + v.missingPrice + ' Tage)' : EA.formatEuro(v.cost) + (b.amount !== null ? ' ' + matchMark(v.cost, b.amount, 0.005) : '')}</td></tr>
+        </table>
+        ${b.note ? '<div class="sub">„' + esc(b.note) + '“</div>' : ''}</div>
+      <div><button type="button" class="inline" data-bill="${esc(b.id)}">Bearbeiten</button></div>
+    </div>`;
+  }).join('') : '<p class="small muted">Noch keine Abrechnungszeiträume erfasst.</p>';
+  $('billingList').querySelectorAll('[data-bill]').forEach(b => b.addEventListener('click', () => editBilling(b.dataset.bill)));
+}
+
+async function editBilling(id) {
+  const existing = id ? state.billingPeriods.find(b => b.id === id) : null;
+  const today = EA.todayIso();
+  const fields = [
+    { key: 'sparte', label: 'Sparte', type: 'select', options: EA.SPARTEN.map(sp => ({ value: sp, label: EA.SPARTE_LABEL[sp] })) },
+    { key: 'from', label: 'Zeitraum von', type: 'date' },
+    { key: 'to', label: 'Zeitraum bis (einschließlich)', type: 'date' },
+    { key: 'quantity', label: 'Menge laut Abrechnung', type: 'num' },
+    { key: 'unit', label: 'Einheit', type: 'select', options: [{ value: 'kWh', label: 'kWh' }, { value: 'm³', label: 'm³' }] },
+    { key: 'amount', label: 'Rechnungsbetrag brutto (€)', type: 'num', optional: true },
+    { key: 'note', label: 'Notiz, z. B. „Jahresabrechnung 2024“', type: 'text', optional: true }
+  ];
+  const values = existing || { sparte: 'strom', unit: 'kWh' };
+  const res = await formDialog(existing ? 'Abrechnungszeitraum bearbeiten' : 'Abrechnungszeitraum erfassen', fields, values, {
+    intro: '<p class="small muted">Ohne Rechnungsbetrag rechnet die App mit den hinterlegten Preisen.</p>',
+    onOpen: dlg => {
+      const spSel = dlg.querySelector('[data-k="sparte"]'), unitSel = dlg.querySelector('[data-k="unit"]');
+      const sync = () => {
+        const units = EA.billingUnits(spSel.value);
+        const cur = unitSel.value;
+        unitSel.innerHTML = units.map(u => '<option value="' + u + '">' + u + (spSel.value === 'gas' && u === 'kWh' ? ' (laut Abrechnung)' : '') + '</option>').join('');
+        unitSel.value = units.includes(cur) ? cur : units[0];
+      };
+      spSel.addEventListener('change', sync);
+      sync();
+      dlg.querySelectorAll('input[type=date]').forEach(i => { i.max = today; });
+    },
+    onSave: async vals => {
+      const cand = { sparte: vals.sparte, from: vals.from, to: vals.to, quantity: vals.quantity, unit: vals.unit, amount: vals.amount };
+      const chk = EA.checkBillingPeriod(state, cand, { today: today, excludeId: id });
+      if (chk.errors.length) return chk.errors.join(' ');
+      if (chk.warnings.length && !(await confirmBack('<h3>Überschneidung mit Zählerständen</h3>' + listHtml(chk.warnings) +
+        '<p>Trotzdem speichern?</p>', 'Speichern'))) return false;
+      if (chk.duplicate && !(await confirmBack('<h3>Bereits erfasst</h3><p>Für diesen Zeitraum gibt es schon einen Eintrag (' +
+        EA.formatNumber(chk.duplicate.quantity, 2) + ' ' + esc(chk.duplicate.unit) + '). Ersetzen?</p>', 'Ersetzen'))) return false;
+      const d = clone(state);
+      if (chk.duplicate) d.billingPeriods = d.billingPeriods.filter(b => b.id !== chk.duplicate.id);
+      const entry = Object.assign({ id: id || EA.newId('b'), source: existing ? existing.source : 'manual',
+        importId: existing ? existing.importId : null }, cand, { note: vals.note });
+      if (id) d.billingPeriods = d.billingPeriods.map(b => b.id === id ? entry : b); else d.billingPeriods.push(entry);
+      return commit(d);
+    },
+    onDelete: existing ? async () => {
+      if (!(await confirmDialog('<h3>Abrechnungszeitraum löschen?</h3><p>' + esc(EA.SPARTE_LABEL[existing.sparte]) + ', ' +
+        EA.formatDate(existing.from) + ' – ' + EA.formatDate(existing.to) + '</p>', 'Löschen', 'danger'))) return false;
+      const d = clone(state);
+      d.billingPeriods = d.billingPeriods.filter(b => b.id !== id);
+      return commit(d);
+    } : null
+  });
+  if (res === 'save') toast('Abrechnungszeitraum gespeichert.');
+  if (res === 'delete') toast('Abrechnungszeitraum gelöscht.');
+  render();
+}
+
+/* ---------- Start ---------- */
+
+/* =====================================================================
+   Auswertung: Dashboard (Lastenheft 7.1), CSV-Export (8), Druckansicht (Festlegung 28)
+   ===================================================================== */
+
+const DASH_COLOR = { strom: '#1f6feb', einspeisung: '#c99700', net: '#6741d9', gas: '#e8590c', wasser: '#0b8fb3' };
+const COST_COLOR = '#c2410c';
+const PAY_COLOR = '#2e7d32';
+const HEAT_COLOR = '#d9e6f7';
+const HEAT_BAND = '#3f6fb0';
+const dash = { view: 'eur', period: 'year', sparte: 'strom', year: null, month: null, tableOpen: false };
+
+/** Wert formatieren: Euro oder Menge in der Einheit der Sparte (Gas in kWh). */
+function dashFmt(sparte, view, v) {
+  if (v === null || v === undefined) return '–';
+  if (view === 'eur' || sparte === 'net') return EA.formatEuro(v);
+  if (sparte === 'gas') return EA.formatNumber(v, 0) + ' kWh';
+  const m = EA.meterForSparte(state, sparte);
+  return EA.formatNumber(v, m ? m.decimals : 1) + ' ' + (m ? m.unit : '');
+}
+
+function dashUnitM3(v) {
+  const m = EA.meterForSparte(state, 'gas');
+  return v === null || v === undefined ? '' : EA.formatNumber(v, m ? m.decimals : 3) + ' m³';
+}
+
+/** Effektiver Preis formatiert (Festlegung 34), z. B. „42,8 ct/kWh“. */
+function priceFmt(sparte, price) {
+  if (price === null || price === undefined) return '';
+  return EA.formatNumber(price, sparte === 'wasser' ? 2 : 1) + ' ' + EA.effectiveUnit(sparte);
+}
+
+/** „bis 14.06.“ – letzter Tag mit Daten (Ablesetag zählt zum neuen Zeitraum). */
+function untilText(until) {
+  const last = EA.isoFromDayNumber(EA.dayNumber(until) - 1);
+  return 'bis ' + EA.formatDate(last).slice(0, 6);
+}
+
+/** Differenz mit Pfeil, Vorzeichen und Farbe (Farbe nie allein, 7.1). */
+function diffHtml(sparte, view, c, withPct) {
+  if (c.status === 'noCurrent') return '<span class="muted">keine Daten</span>';
+  if (c.status === 'currentIncomplete') return '<span class="muted">Daten unvollständig</span>';
+  if (c.status === 'noPrev') return '<span class="muted">keine Vorjahresdaten</span>';
+  if (c.status === 'prevIncomplete') return '<span class="muted">Vorjahr unvollständig</span>';
+  const tone = EA.diffTone(sparte, c.diff);
+  if (tone === 'same') return '± 0';
+  const up = c.diff > 0;
+  const cls = (up ? 'up-' : 'down-') + tone;
+  const abs = dashFmt(sparte, view, Math.abs(c.diff));
+  const pct = withPct && c.pct !== null ? ' (' + (up ? '+' : '−') + EA.formatNumber(Math.abs(c.pct), 1) + ' %)' : '';
+  return '<span class="' + cls + '">' + (up ? '▲ +' : '▼ −') + abs + pct + '</span>';
+}
+
+function dashWindow() {
+  if (dash.period === 'year') return [dash.year + '-01-01', (dash.year + 1) + '-01-01'];
+  return EA.monthRange(dash.year, dash.month);
+}
+
+function dashPeriodName(year, month) {
+  return month ? MONTH_NAMES[month - 1] + ' ' + year : String(year);
+}
+
+function segButtons(el, items, current, onPick) {
+  el.innerHTML = items.map(([k, l]) => '<button type="button" data-k="' + k + '" class="' + (k === current ? 'on' : '') + '">' + esc(l) + '</button>').join('');
+  el.querySelectorAll('button').forEach(b => b.addEventListener('click', () => onPick(b.dataset.k)));
+}
+
+function dashStep(dir) {
+  if (dash.period === 'years') return;
+  const today = EA.todayIso();
+  const years = EA.dataYears(state, today);
+  const first = years[0], last = years[years.length - 1];
+  if (dash.period === 'year') dash.year = Math.min(last, Math.max(first, dash.year + dir));
+  else {
+    let y = dash.year, m = dash.month + dir;
+    if (m < 1) { m = 12; y--; }
+    if (m > 12) { m = 1; y++; }
+    const key = y + '-' + EA.pad2(m);
+    if (y >= first && key <= today.slice(0, 7)) { dash.year = y; dash.month = m; }
+  }
+  renderDash();
+}
+
+/** Wischen nach links/rechts blättert (Festlegung 36). */
+function bindSwipe(el) {
+  let x0 = null, y0 = null;
+  el.addEventListener('touchstart', e => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
+  el.addEventListener('touchend', e => {
+    if (x0 === null) return;
+    const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0;
+    x0 = null;
+    if (Math.abs(dx) > 50 && Math.abs(dx) > 2 * Math.abs(dy)) dashStep(dx < 0 ? 1 : -1);
+  });
+}
+
+function hexRgba(hex, a) {
+  const n = parseInt(hex.slice(1), 16);
+  return 'rgba(' + (n >> 16) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + a + ')';
+}
+
+function renderDash() {
+  const today = EA.todayIso();
+  if (dash.year === null) { dash.year = Number(today.slice(0, 4)); dash.month = Number(today.slice(5, 7)); }
+  // „Strom netto“ gibt es nur in Euro (Festlegung 29): Knopf bleibt sichtbar und schaltet auf Euro um
+  segButtons($('dashView'), [['qty', 'Menge'], ['eur', 'Euro']], dash.view, k => {
+    if (k === 'qty' && dash.sparte === 'net') { dash.sparte = 'strom'; toast('Strom netto gibt es nur in Euro – Anzeige Strom-Netzbezug.'); }
+    dash.view = k; renderDash();
+  });
+  segButtons($('dashPeriod'), [['month', 'Monat'], ['year', 'Jahr'], ['years', 'Jahre']], dash.period, k => { dash.period = k; renderDash(); });
+  const sps = EA.DASH_SPARTEN.map(sp => [sp, EA.DASH_LABEL[sp] + (sp === 'net' ? ' (€)' : '')]);
+  segButtons($('dashSparten'), sps, dash.sparte, k => {
+    if (k === 'net') dash.view = 'eur';
+    dash.sparte = k; renderDash();
+  });
+  $('printYear').textContent = dash.year;
+  const sp = dash.sparte, view = sp === 'net' ? 'eur' : dash.view;
+  const multi = dash.period === 'years';
+  $('dashPager').classList.toggle('hidden', multi);
+  $('dashKpis').classList.toggle('hidden', multi);
+  $('dashLabel').textContent = dash.period === 'year' ? 'Jahr ' + dash.year : dashPeriodName(dash.year, dash.month);
+  if (multi) renderYearsView(sp, view, today); else renderPeriodView(sp, view);
+  renderCycleCheck(sp, today);
+  renderHeat(sp, view, today);
+}
+
+/* ---------- Monat / Jahr ---------- */
+
+function renderPeriodView(sp, view) {
+  const [from, to] = dashWindow();
+  const c = EA.compareWindow(state, sp, view, from, to);
+  const months = EA.monthlyCompare(state, sp, view, dash.year);
+  const costMonths = view === 'qty' ? EA.monthlyCompare(state, sp, 'eur', dash.year) : null;
+  const name = dash.period === 'year' ? String(dash.year) : dashPeriodName(dash.year, dash.month);
+  const prevName = dash.period === 'year' ? String(dash.year - 1) : dashPeriodName(dash.year - 1, dash.month);
+  const until = c.until ? ' ' + untilText(c.until) : '';
+  const cur = c.current ? EA.windowBoth(state, sp, c.from, c.to) : null;
+  const prv = c.prev ? EA.windowBoth(state, sp, c.prevFrom, c.prevTo) : null;
+  const sub = b => {
+    if (!b) return '';
+    let s = '';
+    if (sp === 'gas' && view === 'qty' && b.m3 !== null) s += '<div class="s">' + dashUnitM3(b.m3) + '</div>';
+    if (b.price !== null) s += '<div class="s">Ø ' + priceFmt(sp, b.price) + '</div>';
+    return s;
+  };
+  $('dashKpis').innerHTML =
+    '<div class="kpi"><div class="k">Aktuell · ' + esc(name + until) + '</div><div class="v">' + dashFmt(sp, view, c.current ? c.current.value : null) + '</div>' + sub(cur) + '</div>' +
+    '<div class="kpi"><div class="k">Vorjahr · ' + esc(prevName + until) + '</div><div class="v">' + dashFmt(sp, view, c.prev ? c.prev.value : null) + '</div>' + sub(prv) + '</div>' +
+    '<div class="kpi"><div class="k">Differenz</div><div class="v">' + diffHtml(sp, view, c, true) + '</div></div>';
+
+  const selMonth = dash.period === 'month' ? dash.month : null;
+  const chartOpts = { records: EA.records(state, sp, view, EA.todayIso()), heating: sp === 'gas' ? EA.heatingPeriods(state) : null };
+  const what = view === 'eur' ? (sp === 'einspeisung' ? 'Erlös' : 'Euro') : 'Menge' + (costMonths ? ' und Euro' : '');
+  $('dashChart').innerHTML = '<h3>' + esc(EA.DASH_LABEL[sp]) + ' · ' + what + ' je Monat</h3>' +
+    '<div class="chartwrap">' + chartSvg(sp, view, dash.year, months, selMonth, true, costMonths, chartOpts) + '<div class="bubble hidden"></div></div>' +
+    legendHtml(sp, dash.year, !!costMonths, chartOpts) + heatingShareHtml(sp, view, chartOpts.heating) +
+    '<p class="small muted">' + (dash.period === 'year' ? 'Balken antippen für die genauen Werte. ' : 'Balken antippen wählt den Monat. ') + 'Wischen blättert.' +
+    (c.until ? ' Laufende Zeiträume werden nur bis zur letzten Ablesung (' + EA.formatDate(c.until) + ') mit dem gleich langen Vorjahreszeitraum verglichen.' : '') + '</p>';
+  const wrap = $('dashChart').querySelector('.chartwrap');
+  $('dashChart').querySelectorAll('[data-m]').forEach(r => r.addEventListener('click', e => {
+    e.stopPropagation();
+    const m = Number(r.dataset.m);
+    if (dash.period === 'month') { dash.month = m; renderDash(); return; }
+    showBubble(wrap, Number(r.dataset.cx), bubbleMonth(sp, view, months[m - 1], costMonths ? costMonths[m - 1] : null));
+  }));
+  wrap.addEventListener('click', () => wrap.querySelector('.bubble').classList.add('hidden'));
+  $('dashTable').innerHTML = monthTableHtml(sp, view, dash.year, months, selMonth);
+  $('dashTable').querySelector('details').addEventListener('toggle', e => { dash.tableOpen = e.target.open; });
+}
+
+/** Werte eines Monats für die Sprechblase am Balken. */
+function bubbleMonth(sp, view, mc, cc) {
+  const u = mc.until ? ' (' + untilText(mc.until) + ')' : '';
+  const line = (year, val, from, to) => {
+    let s = '<div><b>' + year + ':</b> ' + dashFmt(sp, view, val);
+    if (from && val !== null) {
+      const b = EA.windowBoth(state, sp, from, to);
+      if (view === 'qty' && b.eur !== null && sp !== 'net') s += ' · ' + EA.formatEuro(b.eur);
+      if (b.price !== null) s += ' · Ø ' + priceFmt(sp, b.price);
+    }
+    return s + '</div>';
+  };
+  return '<strong>' + MONTH_NAMES[mc.month - 1] + u + '</strong>' +
+    line(dash.year, mc.current ? mc.current.value : null, mc.current ? mc.from : null, mc.to) +
+    line(dash.year - 1, mc.prev ? mc.prev.value : null, mc.prev ? mc.prevFrom : null, mc.prevTo) +
+    '<div>Differenz: ' + diffHtml(sp, view, mc, true) + '</div>';
+}
+
+function showBubble(wrap, cxPct, html) {
+  const b = wrap.querySelector('.bubble');
+  b.innerHTML = html;
+  b.style.left = Math.min(78, Math.max(22, cxPct)) + '%';
+  b.classList.remove('hidden');
+}
+
+/** Gas: Anteil der Heizperiode am Jahr (Festlegung 39), bis zur letzten Ablesung. */
+function heatingShareHtml(sp, view, heating) {
+  if (sp !== 'gas' || !heating || !heating.length) return '';
+  const end = EA.dashDataEnd(state, sp);
+  if (!end) return '';
+  const y = dash.year, yFrom = y + '-01-01', yTo = (y + 1) + '-01-01';
+  const to = end < yTo ? end : yTo;
+  if (to <= yFrom) return '';
+  const total = EA.windowValue(state, sp, view, yFrom, to);
+  let heat = 0, days = 0;
+  heating.forEach(h => {
+    const f = h.start > yFrom ? h.start : yFrom;
+    const hEnd = EA.isoFromDayNumber(EA.dayNumber(h.end) + 1), t = hEnd < to ? hEnd : to;
+    if (t > f) { const v = EA.windowValue(state, sp, view, f, t); if (v.covered) { heat += v.value; days += v.days; } }
+  });
+  if (!total.covered || !(total.value > 0)) return '';
+  return '<div class="heatshare"><strong>Heizperiode ' + y + ':</strong> ' + dashFmt(sp, view, heat) + ' von ' + dashFmt(sp, view, total.value) +
+    ' = <strong>' + EA.formatNumber(heat / total.value * 100, 0) + ' %</strong> an ' + days + ' Tagen' + (to < yTo ? ' (' + untilText(to) + ')' : '') + '</div>';
+}
+
+function legendHtml(sp, year, withCost, opts) {
+  const col = DASH_COLOR[sp];
+  opts = opts || {};
+  return '<div class="legend"><span><i style="background:' + col + '"></i>' + year + '</span>' +
+    '<span><i style="background:' + col + ';opacity:.35"></i>' + (year - 1) + '</span>' +
+    (withCost ? '<span><i style="background:' + COST_COLOR + ';height:3px;vertical-align:3px"></i>Euro ' + year + '</span>' : '') +
+    (opts.heating && opts.heating.length ? '<span><i style="background:' + HEAT_BAND + '"></i>Heizperiode</span>' : '') +
+    (opts.records && opts.records.max ? '<span>★ Rekordmonat</span>' : '') + '</div>';
+}
+
+/** „Schöne“ Achsenschritte (1, 2, 2,5, 5 × 10^n). */
+function niceStep(range, ticks) {
+  const raw = range / ticks, mag = Math.pow(10, Math.floor(Math.log10(raw)));
+  const n = raw / mag;
+  return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 5 ? 5 : 10) * mag;
+}
+
+/** Achse von min bis max mit schönen Schritten. */
+function axis(vals, ticks) {
+  let max = Math.max(0, ...vals), min = Math.min(0, ...vals);
+  if (max === min) max = min + 1;
+  const step = niceStep(max - min, ticks);
+  return { step: step, max: Math.ceil(max / step) * step, min: Math.floor(min / step) * step };
+}
+
+function axisLabel(v, step, euro) {
+  return EA.formatNumber(v, Math.abs(step) < 1 ? 1 : 0) + (euro ? ' €' : '');
+}
+
+/** Polylinie, unterbrochen an Lücken (null). */
+function linePath(points) {
+  let d = '', pen = false;
+  points.forEach(p => {
+    if (!p) { pen = false; return; }
+    d += (pen ? ' L' : ' M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1);
+    pen = true;
+  });
+  return d.trim();
+}
+
+/** Balkendiagramm der zwölf Monate als SVG (keine Bibliothek, Lastenheft 2 und 7.1):
+ *  aktuelles Jahr kräftig, Vorjahr blass und leicht versetzt dahinter.
+ *  costMonths (nur Mengenansicht): Euro-Linie des aktuellen Jahres mit Achse rechts (Festlegung 32). */
+function chartSvg(sp, view, year, months, selMonth, interactive, costMonths, opts) {
+  opts = opts || {};
+  const hasHeat = !!(opts.heating && opts.heating.length);
+  const W = 340, H = hasHeat ? 202 : 190, L = 44, R = costMonths ? 44 : 6, T = hasHeat ? 20 : 8, B = 22;
+  const vals = [];
+  months.forEach(m => { if (m.current) vals.push(m.current.value); if (m.prev) vals.push(m.prev.value); });
+  if (!vals.length) return '<p class="small muted">Für ' + year + ' und ' + (year - 1) + ' liegen keine Daten vor.</p>';
+  const ax = axis(vals, 4);
+  const y = v => T + (ax.max - v) / (ax.max - ax.min) * (H - T - B);
+  const gw = (W - L - R) / 12, col = DASH_COLOR[sp];
+  const euro = view === 'eur' || sp === 'net';
+  let s = '<svg class="chart" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Balkendiagramm ' + year + ' und Vorjahr">';
+  for (let v = ax.min; v <= ax.max + ax.step / 2; v += ax.step) {
+    s += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + y(v) + '" y2="' + y(v) + '" stroke="' + (Math.abs(v) < ax.step / 2 ? '#98a2b3' : '#e3e6eb') + '" stroke-width="1"/>' +
+      '<text x="' + (L - 4) + '" y="' + (y(v) + 3) + '" text-anchor="end">' + axisLabel(v, ax.step, euro) + '</text>';
+  }
+  const bar = (x, v, w, op) => {
+    const y0 = y(0), y1 = y(v);
+    return '<rect x="' + x.toFixed(1) + '" y="' + Math.min(y0, y1).toFixed(1) + '" width="' + w.toFixed(1) + '" height="' + Math.max(0.5, Math.abs(y1 - y0)).toFixed(1) +
+      '" rx="1.5" fill="' + col + '" fill-opacity="' + op + '"/>';
+  };
+  // Heizperiode (Gas, Festlegung 39): Monate mit Heiztagen hinterlegt
+  if (opts.heating && opts.heating.length) months.forEach((m, i) => {
+    const [f, t] = EA.monthRange(year, m.month);
+    if (EA.inHeating(opts.heating, f, t)) s += '<rect x="' + (L + i * gw) + '" y="' + T + '" width="' + gw + '" height="' + (H - T - B) + '" fill="' + HEAT_COLOR + '"/>';
+  });
+  // Band oben über zusammenhängenden Heizmonaten, mit Beschriftung
+  if (hasHeat) {
+    const on = months.map(m => { const [f, t] = EA.monthRange(year, m.month); return EA.inHeating(opts.heating, f, t); });
+    for (let i = 0; i < 12; i++) {
+      if (!on[i] || (i > 0 && on[i - 1])) continue;
+      let j = i; while (j + 1 < 12 && on[j + 1]) j++;
+      const x0 = L + i * gw + 1, w = (j - i + 1) * gw - 2;
+      s += '<rect x="' + x0.toFixed(1) + '" y="4" width="' + w.toFixed(1) + '" height="13" rx="3" fill="' + HEAT_BAND + '"/>' +
+        '<text x="' + (x0 + w / 2).toFixed(1) + '" y="13.5" text-anchor="middle" style="fill:#fff;font-size:9px;font-weight:700">' + (w > 60 ? 'Heizperiode' : 'Heizen') + '</text>';
+    }
+  }
+  months.forEach((m, i) => {
+    const gx = L + i * gw;
+    if (selMonth === m.month) s += '<rect x="' + gx + '" y="' + T + '" width="' + gw + '" height="' + (H - T - B) + '" fill="' + col + '" fill-opacity=".08"/>';
+    if (m.prev) s += bar(gx + gw * 0.12, m.prev.value, gw * 0.52, 0.35);
+    if (m.current) s += bar(gx + gw * 0.34, m.current.value, gw * 0.52, selMonth && selMonth !== m.month ? 0.6 : 1);
+    s += '<text x="' + (gx + gw / 2) + '" y="' + (H - 7) + '" text-anchor="middle"' + (selMonth === m.month ? ' style="font-weight:700;fill:#1d2330"' : '') + '>' +
+      MONTH_NAMES[i].slice(0, 1) + '</text>';
+  });
+  // Rekorde (Festlegung 38): Kennzeichnung über dem Balken des Rekordmonats
+  const rec = opts.records;
+  if (rec) months.forEach((m, i) => {
+    const gx = L + i * gw;
+    [['max', rec.max], ['min', rec.min]].forEach(([lbl, r]) => {
+      if (!r || r.month !== m.month || (r.year !== year && r.year !== year - 1)) return;
+      const cur = r.year === year, v = cur ? (m.current && m.current.value) : (m.prev && m.prev.value);
+      if (v === null || v === undefined) return;
+      const x = gx + gw * (cur ? 0.6 : 0.38);
+      s += '<text x="' + x.toFixed(1) + '" y="' + Math.max(T + 8, Math.min(y(v), y(0)) - 3).toFixed(1) + '" text-anchor="middle" style="font-size:9px;font-weight:700;fill:#1d2330">' +
+        (lbl === 'max' ? '★max' : '★min') + '</text>';
+    });
+  });
+  if (costMonths) {
+    // Euro-Achse am Mengenmaßstab ausgerichtet (Festlegung 37): Faktor k = höchster Euro-je-Einheit-Wert, aufgerundet.
+    // So liegt die Kostenlinie nie über dem zugehörigen Mengenbalken.
+    const ratios = costMonths.map((m, i) => m.current && months[i].current && months[i].current.value > 0 ? m.current.value / months[i].current.value : null).filter(r => r !== null);
+    if (ratios.length) {
+      const k = EA.niceCeil(Math.max(...ratios));
+      const yc = v => y(v / k);
+      for (let v = ax.min; v <= ax.max + ax.step / 2; v += ax.step) {
+        s += '<text x="' + (W - R + 4) + '" y="' + (y(v) + 3) + '" style="fill:' + COST_COLOR + '">' + axisLabel(v * k, ax.step * k, true) + '</text>';
+      }
+      const pts = costMonths.map((m, i) => m.current ? [L + i * gw + gw / 2, yc(m.current.value)] : null);
+      s += '<path d="' + linePath(pts) + '" fill="none" stroke="' + COST_COLOR + '" stroke-width="2"/>';
+      pts.forEach(p => { if (p) s += '<circle cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="2.5" fill="' + COST_COLOR + '"/>'; });
+    }
+  }
+  if (interactive) months.forEach((m, i) => {
+    const gx = L + i * gw;
+    s += '<rect data-m="' + m.month + '" data-cx="' + ((gx + gw / 2) / W * 100).toFixed(1) + '" x="' + gx + '" y="0" width="' + gw + '" height="' + H + '" fill="transparent" style="cursor:pointer"/>';
+  });
+  return s + '</svg>';
+}
+
+/** Monatstabelle zum Nachprüfen der Grafik, eingeklappt (Festlegung 31). */
+function monthTableHtml(sp, view, year, months, selMonth) {
+  const rows = months.map(m => {
+    const u = m.until ? ' <span class="small muted">' + untilText(m.until) + '</span>' : '';
+    return '<tr' + (selMonth === m.month ? ' class="sel"' : '') + '><td>' + MONTH_NAMES[m.month - 1].slice(0, 3) + u + '</td><td class="num">' +
+      dashFmt(sp, view, m.current ? m.current.value : null) + '</td><td class="num">' + dashFmt(sp, view, m.prev ? m.prev.value : null) +
+      '</td><td class="num small">' + (m.status === 'noCurrent' ? '' : diffHtml(sp, view, m, false)) + '</td></tr>';
+  }).join('');
+  const yc = EA.compareWindow(state, sp, view, year + '-01-01', (year + 1) + '-01-01');
+  const yu = yc.until ? ' <span class="small muted">' + untilText(yc.until) + '</span>' : '';
+  const notes = months.some(m => (m.current && m.current.missingPrice) || (m.prev && m.prev.missingPrice));
+  return '<details' + (dash.tableOpen ? ' open' : '') + '><summary>Monatswerte ' + year + ' als Tabelle</summary>' +
+    '<table class="vals"><tr><th>Monat</th><th class="num">' + year + '</th><th class="num">' + (year - 1) +
+    '</th><th class="num">Differenz</th></tr>' + rows +
+    '<tr class="sum"><td><strong>Jahr</strong>' + yu + '</td><td class="num"><strong>' + dashFmt(sp, view, yc.current ? yc.current.value : null) +
+    '</strong></td><td class="num"><strong>' + dashFmt(sp, view, yc.prev ? yc.prev.value : null) + '</strong></td><td class="num small">' +
+    diffHtml(sp, view, yc, false) + '</td></tr></table>' +
+    (notes ? '<p class="small muted">Für einzelne Tage fehlt ein Preis; diese Tage fehlen im Euro-Betrag, eine Differenz wird dann nicht berechnet.</p>' : '') +
+    '</details>';
+}
+
+/* ---------- Mehrjahresansicht (Festlegung 33) ---------- */
+
+function renderYearsView(sp, view, today) {
+  const series = EA.yearSeries(state, sp, today);
+  const withCost = view === 'qty' && sp !== 'net';
+  const what = view === 'eur' ? (sp === 'einspeisung' ? 'Erlös' : 'Euro') : 'Menge' + (withCost ? ' und Euro' : '');
+  $('dashChart').innerHTML = '<h3>' + esc(EA.DASH_LABEL[sp]) + ' · ' + what + ' je Jahr</h3>' +
+    '<div class="chartwrap">' + yearsChartSvg(sp, view, series, withCost) + '<div class="bubble hidden"></div></div>' +
+    '<div class="legend"><span><i style="background:' + DASH_COLOR[sp] + '"></i>' + (view === 'qty' ? 'Menge' : 'Euro') + '</span>' +
+    (withCost ? '<span><i style="background:' + COST_COLOR + ';height:3px;vertical-align:3px"></i>Euro</span>' : '') +
+    '<span><i style="background:' + DASH_COLOR[sp] + ';opacity:.4"></i>unvollständig</span></div>' +
+    '<p class="small muted">Zahl im Balken: effektiver Preis inkl. Grundpreis' + (sp === 'wasser' ? ' (€/m³)' : ' (ct/kWh)') + '. Blasse Balken und hohle Punkte: laufendes oder unvollständiges Jahr, nicht direkt vergleichbar. Balken antippen für Details.</p>';
+  const wrap = $('dashChart').querySelector('.chartwrap');
+  $('dashChart').querySelectorAll('[data-yi]').forEach(r => r.addEventListener('click', e => {
+    e.stopPropagation();
+    const ys = series[Number(r.dataset.yi)];
+    const v = ys.values;
+    const state_ = ys.until ? 'laufend, ' + untilText(ys.until) : ys.complete ? 'vollständig' : 'unvollständig';
+    showBubble(wrap, Number(r.dataset.cx), '<strong>' + ys.year + '</strong> <span>(' + state_ + ')</span>' +
+      (v ? (sp !== 'net' ? '<div>Menge: ' + dashFmt(sp, 'qty', v.qty) + (sp === 'gas' && v.m3 !== null ? ' (' + dashUnitM3(v.m3) + ')' : '') + '</div>' : '') +
+        '<div>' + (sp === 'einspeisung' ? 'Erlös' : 'Kosten') + ': ' + dashFmt(sp, 'eur', v.eur) + '</div>' +
+        (v.price !== null ? '<div>Ø ' + priceFmt(sp, v.price) + '</div>' : '') +
+        '<div>Tage mit Daten: ' + v.covered + ' von ' + v.days + '</div>' : '<div>keine Daten</div>'));
+  }));
+  wrap.addEventListener('click', () => wrap.querySelector('.bubble').classList.add('hidden'));
+  const rows = series.map(ys => {
+    const v = ys.values;
+    return '<tr><td>' + ys.year + (ys.until ? ' <span class="small muted">' + untilText(ys.until) + '</span>' : ys.complete ? '' : ' <span class="small muted">unvollst.</span>') +
+      '</td>' + (sp !== 'net' ? '<td class="num">' + dashFmt(sp, 'qty', v ? v.qty : null) + '</td>' : '') +
+      '<td class="num">' + dashFmt(sp, 'eur', v ? v.eur : null) + '</td>' +
+      (sp !== 'net' ? '<td class="num">' + (v && v.price !== null ? priceFmt(sp, v.price) : '–') + '</td>' : '') + '</tr>';
+  }).join('');
+  $('dashTable').innerHTML = '<details' + (dash.tableOpen ? ' open' : '') + '><summary>Jahreswerte als Tabelle</summary><table class="vals"><tr><th>Jahr</th>' +
+    (sp !== 'net' ? '<th class="num">Menge</th>' : '') + '<th class="num">Euro</th>' + (sp !== 'net' ? '<th class="num">Ø Preis</th>' : '') + '</tr>' + rows + '</table></details>';
+  $('dashTable').querySelector('details').addEventListener('toggle', e => { dash.tableOpen = e.target.open; });
+}
+
+function yearsChartSvg(sp, view, series, withCost) {
+  const W = 340, H = 200, L = 44, R = withCost ? 44 : 6, T = 18, B = 22;
+  const key = view === 'eur' || sp === 'net' ? 'eur' : 'qty';
+  const vals = series.filter(s => s.values && s.values[key] !== null).map(s => s.values[key]);
+  if (!vals.length) return '<p class="small muted">Noch keine Jahreswerte vorhanden.</p>';
+  const ax = axis(vals, 4);
+  const y = v => T + (ax.max - v) / (ax.max - ax.min) * (H - T - B);
+  const n = series.length, gw = (W - L - R) / n, col = DASH_COLOR[sp];
+  let s = '<svg class="chart" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Jahreswerte">';
+  for (let v = ax.min; v <= ax.max + ax.step / 2; v += ax.step) {
+    s += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + y(v) + '" y2="' + y(v) + '" stroke="#e3e6eb"/>' +
+      '<text x="' + (L - 4) + '" y="' + (y(v) + 3) + '" text-anchor="end">' + axisLabel(v, ax.step, key === 'eur') + '</text>';
+  }
+  const bw = Math.min(34, gw * 0.6);
+  series.forEach((ys, i) => {
+    const cx = L + i * gw + gw / 2;
+    const v = ys.values ? ys.values[key] : null;
+    if (v !== null) {
+      const y0 = y(0), y1 = y(v);
+      s += '<rect x="' + (cx - bw / 2).toFixed(1) + '" y="' + Math.min(y0, y1).toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + Math.max(0.5, Math.abs(y1 - y0)).toFixed(1) +
+        '" rx="2" fill="' + col + '" fill-opacity="' + (ys.complete ? 1 : 0.4) + '"/>';
+      // effektiver Preis im Fuß des Balkens (verdeckt so keine Linie)
+      if (sp !== 'net' && ys.values.price !== null && Math.abs(y1 - y0) > 16) s += '<text x="' + cx.toFixed(1) + '" y="' + (y0 - 5).toFixed(1) + '" text-anchor="middle" style="font-size:9px;fill:#fff;font-weight:700">' +
+        EA.formatNumber(ys.values.price, sp === 'wasser' ? 2 : 1) + '</text>';
+    }
+    s += '<text x="' + cx.toFixed(1) + '" y="' + (H - 7) + '" text-anchor="middle">' + (n > 8 ? "'" + String(ys.year).slice(2) : ys.year) + '</text>';
+  });
+  if (withCost) {
+    const ratios = series.filter(x => x.values && x.values.eur !== null && x.values.qty > 0).map(x => x.values.eur / x.values.qty);
+    if (ratios.length) {
+      const k = EA.niceCeil(Math.max(...ratios));   // Festlegung 37, wie im Monatsdiagramm
+      const yc = v => y(v / k);
+      for (let v = ax.min; v <= ax.max + ax.step / 2; v += ax.step) {
+        s += '<text x="' + (W - R + 4) + '" y="' + (y(v) + 3) + '" style="fill:' + COST_COLOR + '">' + axisLabel(v * k, ax.step * k, true) + '</text>';
+      }
+      // Linie nur zwischen vollständigen Jahren; unvollständige Jahre als hohler Punkt
+      const pts = series.map((x, i) => x.values && x.values.eur !== null ? [L + i * gw + gw / 2, yc(x.values.eur), x.complete] : null);
+      s += '<path d="' + linePath(pts.map(p => p && p[2] ? p : null)) + '" fill="none" stroke="' + COST_COLOR + '" stroke-width="2"/>';
+      pts.forEach(p => { if (p) s += '<circle cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="3" fill="' + (p[2] ? COST_COLOR : '#fff') + '" stroke="' + COST_COLOR + '" stroke-width="1.5"/>'; });
+    }
+  }
+  series.forEach((ys, i) => {
+    const gx = L + i * gw;
+    s += '<rect data-yi="' + i + '" data-cx="' + ((gx + gw / 2) / W * 100).toFixed(1) + '" x="' + gx + '" y="0" width="' + gw + '" height="' + H + '" fill="transparent" style="cursor:pointer"/>';
+  });
+  return s + '</svg>';
+}
+
+/* ---------- Abschlags-Check (Festlegung 35) ---------- */
+
+function renderCycleCheck(sp, today) {
+  const el = $('dashCycle');
+  if (sp === 'net') { el.classList.add('hidden'); return; }
+  const tl = EA.cycleTimeline(state, sp, today);
+  el.classList.remove('hidden');
+  const feed = sp === 'einspeisung';
+  if (!tl.ok) {
+    el.innerHTML = '<h3>Abschlags-Check</h3><p class="small muted">' + esc(tl.reason) + ' Abschläge und Abrechnungszeitraum unter Einstellungen hinterlegen.</p>';
+    return;
+  }
+  const f = tl.forecast;
+  let res, cls;
+  if (feed) { res = f.balance >= 0 ? 'Nachzahlung an Sie ' + EA.formatEuro(f.balance) : 'Rückforderung ' + EA.formatEuro(-f.balance); cls = f.balance >= 0 ? 'okc' : 'error'; }
+  else { res = f.balance >= 0 ? 'Guthaben ' + EA.formatEuro(f.balance) : 'Nachzahlung ' + EA.formatEuro(-f.balance); cls = f.balance >= 0 ? 'okc' : 'error'; }
+  el.innerHTML = '<h3>Abschlags-Check</h3><p class="small muted">Abrechnungszeitraum ' + EA.formatDate(tl.cycle.start) + ' – ' + EA.formatDate(tl.cycle.end) + '</p>' +
+    cycleSvg(tl, sp) +
+    '<div class="legend"><span><i style="background:' + COST_COLOR + ';height:3px;vertical-align:3px"></i>' + (feed ? 'Erlös' : 'Kosten') + ' (gestrichelt: Prognose)</span>' +
+    '<span><i style="background:' + PAY_COLOR + ';height:3px;vertical-align:3px"></i>Abschläge</span></div>' +
+    '<p>Voraussichtlich: <strong class="' + cls + '">' + res + '</strong> <span class="small muted">(Prognose)</span></p>';
+}
+
+function cycleSvg(tl, sp) {
+  const W = 340, H = 170, L = 48, R = 8, T = 8, B = 22;
+  const n = tl.cost.length;
+  const maxV = Math.max(tl.cost.length ? tl.cost[n - 1].total : 0, tl.payments.length ? tl.payments[tl.payments.length - 1].total : 0, 1);
+  const ax = axis([0, maxV], 4);
+  const x = i => L + i / Math.max(1, n - 1) * (W - L - R);
+  const y = v => T + (ax.max - v) / (ax.max - ax.min) * (H - T - B);
+  const d0 = EA.dayNumber(tl.cycle.start);
+  let s = '<svg class="chart" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Abschlags-Check">';
+  if (sp === 'gas') EA.heatingPeriods(state).forEach(h => {
+    const a = Math.max(0, EA.dayNumber(h.start) - d0), b = Math.min(n - 1, EA.dayNumber(h.end) - d0);
+    if (b >= a) s += '<rect x="' + x(a).toFixed(1) + '" y="' + T + '" width="' + Math.max(1, x(b) - x(a)).toFixed(1) + '" height="' + (H - T - B) + '" fill="' + HEAT_COLOR + '"/>' +
+      '<text x="' + ((x(a) + x(b)) / 2).toFixed(1) + '" y="' + (H - B - 4) + '" text-anchor="middle">Heizperiode</text>';
+  });
+  for (let v = ax.min; v <= ax.max + ax.step / 2; v += ax.step) {
+    s += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + y(v) + '" y2="' + y(v) + '" stroke="#e3e6eb"/>' +
+      '<text x="' + (L - 4) + '" y="' + (y(v) + 3) + '" text-anchor="end">' + axisLabel(v, ax.step, true) + '</text>';
+  }
+  // Abschläge als Treppe
+  let st = 'M' + L + ' ' + y(0), prevY = y(0);
+  tl.payments.forEach(p => {
+    const px = x(EA.dayNumber(p.date) - d0);
+    st += ' L' + px.toFixed(1) + ' ' + prevY.toFixed(1) + ' L' + px.toFixed(1) + ' ' + y(p.total).toFixed(1);
+    prevY = y(p.total);
+  });
+  st += ' L' + (W - R) + ' ' + prevY.toFixed(1);
+  s += '<path d="' + st + '" fill="none" stroke="' + PAY_COLOR + '" stroke-width="2"/>';
+  // Kosten: Ist durchgezogen, Prognose gestrichelt
+  const act = [], est = [];
+  tl.cost.forEach((c, i) => {
+    const pt = [x(i), y(c.total)];
+    if (c.kind === 'estimated') { if (!est.length && i > 0) est.push([x(i - 1), y(tl.cost[i - 1].total)]); est.push(pt); act.push(null); }
+    else { act.push(pt); }
+  });
+  s += '<path d="' + linePath(act) + '" fill="none" stroke="' + COST_COLOR + '" stroke-width="2.5"/>';
+  if (est.length) s += '<path d="' + linePath(est) + '" fill="none" stroke="' + COST_COLOR + '" stroke-width="2" stroke-dasharray="5 4"/>';
+  if (tl.lastReading >= tl.cycle.start && tl.lastReading <= tl.cycle.end) {
+    const lx = x(EA.dayNumber(tl.lastReading) - d0);
+    s += '<line x1="' + lx.toFixed(1) + '" x2="' + lx.toFixed(1) + '" y1="' + T + '" y2="' + (H - B) + '" stroke="#98a2b3" stroke-dasharray="2 3"/>' +
+      '<text x="' + (lx > W - 90 ? lx - 3 : lx + 3).toFixed(1) + '" y="' + (T + 9) + '"' + (lx > W - 90 ? ' text-anchor="end"' : '') + '>letzte Ablesung</text>';
+  }
+  s += '<text x="' + L + '" y="' + (H - 7) + '">' + EA.formatDate(tl.cycle.start).slice(0, 6) + '</text>' +
+    '<text x="' + (W - R) + '" y="' + (H - 7) + '" text-anchor="end">' + EA.formatDate(tl.cycle.end).slice(0, 6) + '</text>';
+  return s + '</svg>';
+}
+
+/* ---------- Wärmekarte und Rekorde (Festlegung 36) ---------- */
+
+function renderHeat(sp, view, today) {
+  const years = EA.dataYears(state, today);
+  const cells = [];
+  years.forEach(y => {
+    for (let m = 1; m <= 12; m++) {
+      const [f, t] = EA.monthRange(y, m);
+      const v = f > today ? null : EA.windowValue(state, sp, view, f, t);
+      cells.push({ y: y, m: m, v: v && v.covered ? v : null });
+    }
+  });
+  const vals = cells.filter(c => c.v).map(c => c.v.value);
+  const el = $('dashHeat');
+  if (!vals.length) { el.innerHTML = '<h3>Alle Jahre im Überblick</h3><p class="small muted">Noch keine Daten.</p>'; return; }
+  const mn = Math.min(...vals), mx = Math.max(...vals);
+  const col = DASH_COLOR[sp];
+  const shade = v => hexRgba(col, (0.12 + 0.88 * (mx === mn ? 1 : (v - mn) / (mx - mn))).toFixed(2));
+  const recH = EA.records(state, sp, view, today);
+  const heatP = sp === 'gas' ? EA.heatingPeriods(state) : [];
+  let h = '<table class="heat"><tr><th></th>' + MONTH_NAMES.map(n => '<th>' + n.slice(0, 1) + '</th>').join('') + '</tr>';
+  years.slice().reverse().forEach(y => {
+    h += '<tr><th>' + y + '</th>';
+    cells.filter(c => c.y === y).forEach(c => {
+      const isRec = (r) => r && r.year === y && r.month === c.m;
+      const recMark = isRec(recH.max) ? '★' : isRec(recH.min) ? '☆' : '';
+      const [hf, ht] = EA.monthRange(y, c.m);
+      const isHeat = heatP.length && EA.inHeating(heatP, hf, ht);
+      h += c.v ? '<td data-hy="' + y + '" data-hm="' + c.m + '" class="' + (c.v.complete ? '' : 'inc') + (recMark ? ' rec' : '') + (isHeat ? ' hp' : '') + '" style="background:' + shade(c.v.value) + '">' + recMark + '</td>' : '<td class="empty"></td>';
+    });
+    h += '</tr>';
+  });
+  h += '</table>';
+  const rec = recH;
+  const recLine = (lbl, r) => r ? '<div>' + (lbl === 'Höchster Monat' ? '★ ' : '☆ ') + lbl + ': <strong>' + MONTH_NAMES[r.month - 1] + ' ' + r.year + '</strong> · ' + dashFmt(sp, view, r.value) + '</div>' : '';
+  el.innerHTML = '<h3>Alle Jahre im Überblick</h3>' + h +
+    '<p class="small muted">Je kräftiger, desto ' + (view === 'eur' ? (sp === 'einspeisung' ? 'mehr Erlös' : 'höher die Kosten') : 'mehr Menge') +
+    '. Gepunktet umrandet: Monat unvollständig.' + (heatP.length ? ' Blau unterstrichen: Heizperiode.' : '') + ' Feld antippen zeigt den Wert.</p><div id="heatInfo" class="detail hidden"></div>' +
+    (rec.max ? '<h3 style="margin-top:14px">Rekorde seit Beginn</h3><div class="small">' + recLine('Höchster Monat', rec.max) + recLine('Niedrigster Monat', rec.min) +
+      '<div class="muted">Nur vollständige Monate.</div></div>' : '');
+  el.querySelectorAll('[data-hy]').forEach(td => td.addEventListener('click', () => {
+    const c = cells.find(x => x.y === Number(td.dataset.hy) && x.m === Number(td.dataset.hm));
+    const box = $('heatInfo');
+    box.innerHTML = '<strong>' + MONTH_NAMES[c.m - 1] + ' ' + c.y + ':</strong> ' + dashFmt(sp, view, c.v.value) +
+      (c.v.complete ? '' : ' <span class="muted">(unvollständig: ' + c.v.covered + ' von ' + c.v.days + ' Tagen)</span>');
+    box.classList.remove('hidden');
+  }));
+}
+/* ---------- CSV-Export (Lastenheft 8) ---------- */
+
+async function exportMonthlyCsv() {
+  const today = EA.todayIso();
+  const rows = EA.monthlyExportRows(state, today);
+  if (rows.length < 2) { info('<h3>Keine Daten</h3><p>Für die Monatsauswertung sind mindestens zwei Ablesungen oder ein Abrechnungszeitraum nötig.</p>'); return; }
+  await saveFile('energie-monatsauswertung-' + today + '.csv', EA.buildCsv(rows), 'text/csv');
+}
+
+async function exportReadingsCsv() {
+  if (!state.readings.length) { info('<h3>Keine Ablesungen</h3><p>Es sind noch keine Ablesungen erfasst.</p>'); return; }
+  await saveFile('energie-ablesungen-' + EA.todayIso() + '.csv', EA.buildCsv(EA.readingExportRows(state)), 'text/csv');
+}
+
+/* ---------- Druckansicht: Jahresbericht aller Sparten (Festlegung 28) ---------- */
+
+function reportSection(sp, year) {
+  const views = sp === 'net' ? ['eur'] : ['qty', 'eur'];
+  const cmp = {}, months = {};
+  views.forEach(v => {
+    cmp[v] = EA.compareWindow(state, sp, v, year + '-01-01', (year + 1) + '-01-01');
+    months[v] = EA.monthlyCompare(state, sp, v, year);
+  });
+  const anyData = views.some(v => months[v].some(m => m.current || m.prev));
+  if (!anyData) return '';
+  const u = cmp[views[0]].until ? ' ' + untilText(cmp[views[0]].until) : '';
+  const kpi = views.map(v => '<tr><td>' + (v === 'qty' ? 'Menge' : sp === 'einspeisung' ? 'Erlös' : 'Euro') + '</td><td class="num">' +
+    dashFmt(sp, v, cmp[v].current ? cmp[v].current.value : null) + '</td><td class="num">' + dashFmt(sp, v, cmp[v].prev ? cmp[v].prev.value : null) +
+    '</td><td class="num">' + diffHtml(sp, v, cmp[v], true) + '</td></tr>').join('');
+  const head = '<tr><th>Monat</th>' + views.map(v => '<th class="num">' + (v === 'qty' ? 'Menge ' : '€ ') + year + '</th><th class="num">' +
+    (v === 'qty' ? 'Menge ' : '€ ') + (year - 1) + '</th>').join('') + '</tr>';
+  const body = EA.ALL_MONTHS.map(m => '<tr><td>' + MONTH_NAMES[m - 1].slice(0, 3) + (months[views[0]][m - 1].until ? ' ' + untilText(months[views[0]][m - 1].until) : '') + '</td>' +
+    views.map(v => { const mc = months[v][m - 1]; return '<td class="num">' + dashFmt(sp, v, mc.current ? mc.current.value : null) +
+      '</td><td class="num">' + dashFmt(sp, v, mc.prev ? mc.prev.value : null) + '</td>'; }).join('') + '</tr>').join('');
+  const chartView = views[0];
+  return '<div class="rep-sec"><h2>' + esc(sp === 'net' ? 'Strom netto nach Einspeisung' : EA.SPARTE_LABEL[sp]) + '</h2>' +
+    '<div class="rep-grid"><div><table class="vals"><tr><th></th><th class="num">' + year + u + '</th><th class="num">' + (year - 1) + u +
+    '</th><th class="num">Differenz</th></tr>' + kpi + '</table>' + chartSvg(sp, chartView, year, months[chartView], null, false, chartView === 'qty' ? months.eur : null) + legendHtml(sp, year, chartView === 'qty') +
+    '</div><div><table class="vals">' + head + body + '</table></div></div></div>';
+}
+
+function printReport() {
+  const year = dash.year || Number(EA.todayIso().slice(0, 4));
+  const today = EA.todayIso();
+  const sections = EA.DASH_SPARTEN.map(sp => reportSection(sp, year)).join('');
+  $('printReport').innerHTML = '<h1 style="font-size:16pt;margin:0">Energie-App – Jahresbericht ' + year + '</h1>' +
+    '<p class="small muted">Erstellt am ' + EA.formatDate(today) + '. Alle Beträge brutto. Laufende Zeiträume werden nur bis zur letzten Ablesung ' +
+    'mit dem gleich langen Vorjahreszeitraum verglichen. Strom = Netzbezug (Zähler 1.8.0).</p>' +
+    (sections || '<p>Für ' + year + ' liegen keine Daten vor.</p>') +
+    (year === Number(today.slice(0, 4)) ? '<div class="rep-sec">' + forecastHtml(today) + '</div>' : '');
+  window.print();
+}
+
+function init() {
+  if (!Store.available()) {
+    document.querySelector('main').innerHTML = '<div class="card error">Dieser Browser erlaubt keine lokale ' +
+      'Speicherung (z. B. privates Surfen). Die App kann so nicht genutzt werden.</div>';
+    return;
+  }
+  const res = Store.load();
+  if (res.error) {
+    document.querySelector('main').innerHTML = '<div class="card"><h3 class="error">Daten konnten nicht geladen werden</h3>' +
+      '<p>' + esc(res.error) + '</p><p>Die gespeicherten Daten wurden nicht verändert. Bitte melden, bevor etwas ' +
+      'anderes gemacht wird.</p></div>';
+    return;
+  }
+  state = res.data;
+  if (localStorage.getItem(Store.KEY) === null) commit(state);   // ersten Stand anlegen
+
+  $('btnSaveReadings').addEventListener('click', saveReadings);
+  $('readDate').addEventListener('change', () => renderReadingForm(true));
+  $('btnExport').addEventListener('click', exportJson);
+  $('btnImport').addEventListener('click', () => $('fileImport').click());
+  $('fileImport').addEventListener('change', e => {
+    const f = e.target.files[0];
+    e.target.value = '';                  // dieselbe Datei erneut wählbar
+    if (f) importJsonFile(f);
+  });
+  $('btnCsvTemplate').addEventListener('click', downloadCsvTemplate);
+  $('dashPrev').addEventListener('click', () => dashStep(-1));
+  bindSwipe($('dashChart'));
+  bindSwipe($('dashKpis'));
+  $('dashNext').addEventListener('click', () => dashStep(1));
+  $('btnPrint').addEventListener('click', printReport);
+  $('btnCsvMonthly').addEventListener('click', exportMonthlyCsv);
+  $('btnCsvReadings').addEventListener('click', exportReadingsCsv);
+  $('btnCsvImport').addEventListener('click', () => $('fileCsv').click());
+  $('fileCsv').addEventListener('change', e => {
+    const f = e.target.files[0];
+    e.target.value = '';
+    if (f) importCsvFile(f, 'zaehlerstaende');
+  });
+  $('btnAddPrice').addEventListener('click', () => editPrice(null));
+  $('btnAddAdvance').addEventListener('click', () => editAdvance(null));
+  $('advDueDay').addEventListener('change', saveDueDay);
+  $('btnAddBilling').addEventListener('click', () => editBilling(null));
+  $('btnBillingTemplate').addEventListener('click', downloadBillingTemplate);
+  $('btnBillingImport').addEventListener('click', () => $('fileBillingCsv').click());
+  $('fileBillingCsv').addEventListener('change', e => {
+    const f = e.target.files[0];
+    e.target.value = '';
+    if (f) importCsvFile(f, 'abrechnungszeitraeume');
+  });
+  $('btnRestoreAuto').addEventListener('click', restoreAutoBackup);
+  $('btnClearAll').addEventListener('click', clearAll);
+  window.addEventListener('hashchange', showPage);
+  showPage();
+}
+
+init();
+
+/* ---------- Offline-Betrieb (Service Worker, Phase 5) ---------- */
+// Nur über http(s) möglich (nicht beim direkten Öffnen der Datei). Neue Version → Hinweis mit „Jetzt laden“.
+function registerServiceWorker() {
+  if (!('serviceWorker' in navigator) || !/^https?:$/.test(location.protocol)) return;
+  let reloading = false;
+  const hadController = !!navigator.serviceWorker.controller;   // erster Start: kein Neuladen nötig
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (reloading || !hadController) return;
+    reloading = true;
+    location.reload();
+  });
+  navigator.serviceWorker.register('sw.js').then(reg => {
+    const offer = w => showUpdateBar(() => w.postMessage('activate'));
+    if (reg.waiting && navigator.serviceWorker.controller) offer(reg.waiting);
+    reg.addEventListener('updatefound', () => {
+      const w = reg.installing;
+      w.addEventListener('statechange', () => {
+        if (w.state === 'installed' && navigator.serviceWorker.controller) offer(w);
+      });
+    });
+    // beim Zurückkehren in die App nach Aktualisierungen sehen
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => {}); });
+  }).catch(e => { console.warn('Offline-Betrieb nicht verfügbar:', e && e.message); /* App läuft online weiter */ });
+}
+
+function showUpdateBar(onLoad) {
+  if (document.querySelector('.updatebar')) return;
+  const bar = document.createElement('div');
+  bar.className = 'updatebar';
+  bar.innerHTML = '<span>Neue Version der App verfügbar.</span><button type="button" class="inline primary">Jetzt laden</button>';
+  bar.querySelector('button').addEventListener('click', () => { bar.querySelector('button').disabled = true; onLoad(); });
+  document.body.appendChild(bar);
+}
+
+registerServiceWorker();
+</script>
+</body>
+</html>
